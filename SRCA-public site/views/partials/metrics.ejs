@@ -1,0 +1,2 @@
+<div class="metrics"><% for(const [label,key] of [['People served¹','people'],['Field entries','entries'],['Employees reported','employees']]){ %><div><strong><%= number(totals[key]) %></strong><span><%= label %></span></div><% } %></div>
+<p class="fine"><%= totals.asOf?'Approved field results as of '+date(totals.asOf)+'.':'Figures will appear when field reports are approved.' %> ¹Counts visits for support. A person may be counted on more than one visit.</p>

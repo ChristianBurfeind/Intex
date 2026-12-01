@@ -1,0 +1,17 @@
+<%- include('partials/header') %><%- include('partials/intro',{section:'University projects',lead:team.team_name}) %><div class="wrap sections">
+  <section>
+    <h2>Your award</h2>
+    <p><%= team.currency %> <%= number(team.amount) %></p>
+    <ul class="reading-list"><% for(const m of rows){ %><li><strong><%= m.title %></strong>
+        <p>Due <%= date(m.due_date) %> · Planned <%= number(m.planned_amount) %> · Released <%= number(m.released||0) %> <%= team.currency %></p>
+      </li><% } %></ul>
+  </section>
+  <% if(rows.length){ %><form class="form" method="post">
+    <h2>Send a milestone report</h2><%- include('partials/token') %><% if(error){ %><p class="error" role="alert"><%= error %></p><% } %><label>Milestone<select name="milestone"><% for(const m of rows){ %><option value="<%= m.milestone_no %>"><%= m.title %></option><% } %></select></label><label>Progress report<textarea name="summary" required maxlength="6000" rows="5"></textarea></label><label class="check"><input required type="checkbox" name="consent" value="yes">I agree to share this report with SRCA.</label><button class="button dark">Send report</button>
+  </form><% }else{ %><p>SRCA has not scheduled milestones yet.</p><% } %>
+  <% if(reports.length){ %><section>
+    <h2>Previous reports</h2><% for(const r of reports){ %><article class="box"><strong>Milestone <%= r.milestone_no %> · <%= r.review_status %></strong>
+      <p><%= r.summary %></p>
+    </article><% } %>
+  </section><% } %>
+</div><%- include('partials/footer') %>

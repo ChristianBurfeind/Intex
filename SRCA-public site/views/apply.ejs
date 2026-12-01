@@ -1,0 +1,13 @@
+<%- include('partials/header') %><%- include('partials/intro',{section:'University projects',lead:op.description}) %><div class="wrap form-layout">
+  <aside class="contact-side">
+    <h2>Project brief</h2>
+    <p>Deadline · <%= date(op.deadline) %> (UTC)</p><% if(op.eligibility){ %><h3>Eligibility</h3>
+    <p><%= op.eligibility %></p><% } if(op.funding_cap!=null){ %><p>Funding limit · <%= op.currency %> <%= number(op.funding_cap) %></p><% } if(deliverables.length){ %><h3>Deliverables</h3>
+    <ul><% for(const d of deliverables){ %><li><%= d.description %></li><% } %></ul><% } if(rubric.length){ %><h3>Review rubric</h3>
+    <ul><% for(const c of rubric){ %><li><%= c.label %> · <%= c.max_score %> points</li><% } %></ul><% } %>
+  </aside>
+  <form class="form" action="/university-projects/<%= href(op.opportunity_ref) %>" method="post">
+    <h2>Apply as a team</h2><%- include('partials/errors') %><%- include('partials/token') %><label>Team name<input required name="team" maxlength="200" value="<%= v.team||'' %>"></label><label>University<input required name="university" maxlength="200" value="<%= v.university||'' %>"></label><label>Program (optional)<input name="program" maxlength="200" value="<%= v.program||'' %>"></label>
+    <h3>Team lead</h3><%- include('partials/fields') %><label>Project proposal<textarea required name="proposal" maxlength="6000" rows="7"><%= v.proposal||'' %></textarea></label><label class="check"><input required type="checkbox" value="yes" name="consent" <%= v.consent?'checked':'' %>>SRCA may review this application and contact our team.</label><a class="fine" href="/privacy">Privacy policy</a><button class="button dark">Send application →</button>
+  </form>
+</div><%- include('partials/footer') %>

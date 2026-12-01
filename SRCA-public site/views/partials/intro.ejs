@@ -1,0 +1,5 @@
+<header class="pagehead">
+  <div class="wrap"><nav class="breadcrumb-trail" aria-label="Breadcrumb"><a class="crumb" href="/">Home</a><span class="breadcrumb-separator" aria-hidden="true"> / </span><% if(section && section.toLowerCase() === "our work" && pathName !== "/our-work"){ %><a class="crumb" href="/our-work">← Our Work</a><span class="breadcrumb-separator" aria-hidden="true"> / </span><span class="crumb"><%= title %></span><% } else if(section && section.toLowerCase() === "our businesses" && pathName !== "/businesses"){ %><a class="crumb" href="/businesses">← Our Businesses</a><span class="breadcrumb-separator" aria-hidden="true"> / </span><span class="crumb"><%= title %></span><% } else { %><span class="crumb"><%= section || title %></span><% } %></nav>
+    <h1><%= title %></h1><% if(lead){ %><p><%= lead %></p><% } %>
+  </div>
+</header>

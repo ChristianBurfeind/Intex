@@ -1,0 +1,18 @@
+<%- include('partials/header') %><%- include('partials/intro',{section:'University projects',lead:'Student teams can apply to help solve a problem identified by SRCA.'}) %><div class="wrap sections">
+  <section>
+    <h2>Open opportunities</h2><% if(!items.length){ %><div class="notice">There are no open calls for applications right now. <a href="/contact?type=university&from=/university-projects">Propose a university partnership</a>.</div><% }else{ %><div class="cards"><% for(const o of items){ %><article class="box">
+        <p class="eyebrow"><%= o.pillar_name %></p>
+        <h3><%= o.title %></h3>
+        <p><%= o.description %></p>
+        <p>Apply by <%= date(o.deadline) %> (UTC)</p><a class="textlink" href="/university-projects/<%= href(o.opportunity_ref) %>">Details and application →</a>
+      </article><% } %></div><% } %>
+  </section>
+  <section>
+    <h2>How projects work</h2>
+    <ol class="steps">
+      <li><strong>Apply as a team.</strong> Submit a proposal for an open project before its deadline.</li>
+      <li><strong>Receive a decision.</strong> SRCA reviewers use the project rubric to score applications.</li>
+      <li><strong>Report at milestones.</strong> Selected teams receive a private link to submit progress reports. SRCA reviews progress before releasing milestone funding.</li>
+    </ol>
+  </section>
+</div><%- include('partials/footer') %>

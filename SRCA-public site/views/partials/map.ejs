@@ -1,0 +1,4 @@
+<div class="leaflet-map" data-project-map aria-label="Interactive map of approved SRCA project locations" role="region" tabindex="0"></div>
+<p class="map-status" role="status">Explore the Solomon Islands map. Published project markers appear when verified locations are available.</p>
+<noscript><p>Enable JavaScript to explore the interactive map. Project locations are listed below on the Impact Map page.</p></noscript>
+<script type="application/json" class="map-project-data"><%- JSON.stringify((items || []).filter(w => w.lat != null && w.lon != null && Number.isFinite(Number(w.lat)) && Number.isFinite(Number(w.lon))).map(w => ({name:w.name,lat:Number(w.lat),lon:Number(w.lon),url:'/'+(w.business_ref?'businesses':'projects')+'/'+encodeURIComponent(w.work_ref),location:w.location_label || ''}))).replace(/</g, '\u003c') %></script>

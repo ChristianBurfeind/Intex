@@ -1,0 +1,37 @@
+<%- include('partials/header') %><%- include('partials/intro',{section:'About',lead:'Solomon Rise & Care is a local charitable association serving families in the Solomon Islands.'}) %>
+<div class="wrap sections">
+  <section class="split">
+    <div>
+      <p class="eyebrow">Our history</p>
+      <h2>How SRCA began</h2>
+      <p><%= profile.history %></p>
+      <p>Established in <%= profile.founded_year %>, SRCA is guided by faith, compassion, integrity, self-reliance and care for families.</p>
+    </div>
+    <aside class="quote">
+      <p>“Rising Together, Caring Forever”</p><small>Solomon Rise &amp; Care Association</small>
+    </aside>
+  </section>
+  <section class="about-founders">
+    <h2>Founders and leadership</h2>
+    <p class="about-founders-intro">Local Church leaders, Relief Society sisters and volunteers help identify community needs. A committee guides decisions in consultation with partners and donors.</p><% if(slot('founders')){ %><img class="feature-photo founders-photo" src="<%= slot('founders').url %>" alt="<%= slot('founders').alt %>"><% } %><div class="cards founder-cards"><% for(const l of leaders){ %><article class="box">
+        <p class="eyebrow"><%= l.public_role %></p>
+        <h3><%= l.display_name %></h3>
+        <p><%= l.biography %></p>
+      </article><% } %></div>
+    <p class="fine">For board membership or governance inquiries, <a href="/contact?from=/about">contact the Honiara office</a>.</p>
+  </section>
+  <section>
+    <h2>Partners and supporters</h2>
+    <ul class="reading-list"><% for(const p of partners){ %><li><strong><%= p.name %></strong>
+        <p><%= p.public_summary %></p><% if(safeLink(p.website_url)){ %><a href="<%= safeLink(p.website_url) %>">Visit partner website</a><% } %>
+      </li><% } %></ul>
+  </section>
+  <section>
+    <h2>Who SRCA serves</h2>
+    <p>The association primarily supports members of The Church of Jesus Christ of Latter-day Saints in the Solomon Islands. It also assists families in the wider community when directed by local Church leadership.</p>
+  </section>
+  <section>
+    <h2>Legal status</h2>
+    <p><%= profile.legal_status %></p><a class="textlink" href="/accountability">Read the company profile →</a>
+  </section>
+</div><%- include('partials/footer') %>

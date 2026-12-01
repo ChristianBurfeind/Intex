@@ -1,0 +1,10 @@
+<%- include('partials/header') %><%- include('partials/intro',{section:'Impact Map',lead:'Explore projects and businesses by island. Select a location on the map or choose a project from the list.'}) %>
+<div class="wrap sections">
+  <div class="mapbox fullmap"><%- include('partials/map') %></div>
+  <section>
+    <h2>Project Locations</h2><%- include('partials/works',{empty:'There are no published project locations yet. Locations appear after staff approve a field report and a location for public use.'}) %>
+  </section>
+  <% if(items.length){ %><section>
+    <h2>From these locations</h2><%- include('partials/media') %>
+  </section><% } %>
+</div><%- include('partials/footer') %>

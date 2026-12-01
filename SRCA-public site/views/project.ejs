@@ -1,0 +1,21 @@
+<%- include('partials/header') %><%- include('partials/intro',{section:item.business_ref?'Our businesses':'Our work',lead:item.description}) %><div class="wrap sections">
+  <section>
+    <h2><%= item.business_ref?'Business profile':'Project details' %></h2>
+    <dl class="facts">
+      <dt>Area of focus</dt>
+      <dd><a href="/our-work/<%= href(item.pillar_code) %>"><%= item.pillar_name %></a></dd>
+      <dt>Started</dt>
+      <dd><%= date(item.start_date) %></dd><% if(item.location_label){ %><dt>Location</dt>
+      <dd><%= item.location_label %> <% if(item.lat!=null && item.lon!=null){ %> · <a href="https://www.google.com/maps/search/?api=1&amp;query=<%= encodeURIComponent(item.lat + ',' + item.lon) %>">Open in Google Maps</a><% } %></dd><% } if(item.business_ref){ %><dt>Employees</dt>
+      <dd><%= number(item.employees) %> <%= item.reporting_month?' · '+date(item.reporting_month):' · Awaiting a field report' %></dd>
+      <dt>Progress toward covering operating costs</dt>
+      <dd><%= item.operating_cost_note||'No public update yet.' %></dd><% } %>
+    </dl>
+  </section>
+  <section>
+    <h2>Field results</h2><%- include('partials/metrics') %>
+  </section>
+  <section>
+    <h2>Photos and stories</h2><% if(!media.some(a=>a.asset_type.toLowerCase()==='photo')){ %><%- include('partials/photo-space',{label:item.name+' photos'}) %><% } %><%- include('partials/media') %>
+  </section>
+</div><%- include('partials/footer') %>
