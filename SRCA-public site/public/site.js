@@ -30,20 +30,30 @@ document.querySelectorAll('[data-project-map]').forEach((element) => {
   let projects = [];
   try { projects = JSON.parse(payload?.textContent || '[]'); } catch (_) {}
   const map = L.map(element, {scrollWheelZoom:true}).setView([-9.6, 160.1], 6);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution:'&copy; OpenStreetMap contributors', maxZoom:18
-  }).addTo(map);
+  const status=element.parentElement.querySelector('.map-status');
+  fetch('/assets/solomon-region.geojson').then(response => {
+    if (!response.ok) throw new Error('Map outlines unavailable');
+    return response.json();
+  }).then(outlines => {
+    L.geoJSON(outlines, {
+      interactive:false,
+      style:{color:'#47796b', weight:1.3, fillColor:'#c4d9aa', fillOpacity:1},
+      attribution:'Map outlines: <a href="https://www.naturalearthdata.com/">Natural Earth</a>'
+    }).addTo(map);
+  }).catch(() => {
+    if (status) status.textContent = 'The map background is unavailable. Project locations are listed on the Impact Map page.';
+  });
+  const markerIcon = L.divIcon({className:'project-map-marker', iconSize:[18,18], iconAnchor:[9,9]});
   const bounds=[];
   projects.forEach((project) => {
     if (project.lat < -12.5 || project.lat > -4 || project.lon < 154 || project.lon > 171) return;
-    const marker=L.marker([project.lat,project.lon]).addTo(map);
+    const marker=L.marker([project.lat,project.lon], {icon:markerIcon, title:project.name}).addTo(map);
     const link=document.createElement('a'); link.href=project.url; link.textContent=project.name;
     const wrapper=document.createElement('div'); wrapper.append(link);
     if(project.location){const loc=document.createElement('p');loc.textContent=project.location;wrapper.append(loc);}
     marker.bindPopup(wrapper); bounds.push([project.lat,project.lon]);
   });
-  if(bounds.length) map.fitBounds(bounds,{padding:[35,35],maxZoom:10});
-  const status=element.parentElement.querySelector('.map-status');
+  if(bounds.length) map.fitBounds(bounds,{padding:[35,35],maxZoom:8});
   if(status) status.textContent=bounds.length ? `${bounds.length} published project location${bounds.length===1?'':'s'} on the map.` : 'Interactive map ready. No project locations have been approved for publication yet.';
   // Recalculate after layout, fonts, and viewport changes; Leaflet needs actual dimensions.
   requestAnimationFrame(() => map.invalidateSize(true));

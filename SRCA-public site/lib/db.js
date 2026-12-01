@@ -31,6 +31,7 @@ if (usePostgres) {
   pool = require("knex")({
     client: "pg",
     connection,
+    searchPath: ["srca", "pg_catalog"],
     pool: { min: 0, max: 8 },
   });
 } else {

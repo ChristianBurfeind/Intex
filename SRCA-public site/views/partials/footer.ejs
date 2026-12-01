@@ -1,4 +1,5 @@
-<% if(cms.sections.length){ %><section class="wrap sections"><% for(const s of cms.sections){ %><article><% if(s.heading){ %><h2><%= s.heading %></h2><% } %><p class="prose"><%= s.body %></p>
+<% const extraSections = cms.sections.filter(section => !section.section_key?.startsWith('editor-') && !(pathName === '/' && section.section_key?.startsWith('home-'))); %>
+<% if(extraSections.length){ %><section class="wrap sections"><% for(const s of extraSections){ %><article><% if(s.heading){ %><h2><%= s.heading %></h2><% } %><p class="prose"><%= s.body %></p>
   </article><% } %></section><% } %>
 </main>
 <footer>

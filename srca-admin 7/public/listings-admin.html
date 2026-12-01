@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Businesses and Projects | SRCA Admin Portal</title>
+  <link rel="stylesheet" href="/style.css"><script defer src="/listings-admin.js"></script>
+</head>
+<body>
+  <header class="top"><a href="/admin"><img src="/logo.png" alt="Solomon Rise &amp; Care Association"></a><a href="/admin/content">Back to Content</a></header>
+  <section class="banner"><div class="wrap"><h1>Businesses and Projects</h1></div></section>
+  <main class="lower">
+    <section class="card details">
+      <h2>Listings</h2>
+      <p><a href="/businesses">Public businesses</a> · <a href="/projects">Public projects</a></p>
+      <div id="listings"></div>
+    </section>
+    <section class="card details">
+      <h2>Add a listing</h2>
+      <form id="listing-form">
+        <fieldset disabled>
+          <label>Type<select name="kind"><option value="businesses">Business</option><option value="projects">Project</option></select></label>
+          <label>Name<input name="name" maxlength="120" required></label>
+          <label>Location<input name="location" maxlength="120" required></label>
+          <label>Pillar<select name="pillar" required></select></label>
+          <label><span id="description-label">What the business does</span><textarea name="description" rows="5" maxlength="2000" required></textarea></label>
+          <fieldset id="business-fields">
+            <label>People employed<input type="number" name="employees" min="0" required></label>
+            <label>Start date<input type="date" name="startDate" required></label>
+            <label>Progress toward self-sufficiency<textarea name="progress" maxlength="2000" required></textarea></label>
+          </fieldset>
+          <fieldset id="project-fields" hidden disabled>
+            <label>Photo URL (HTTPS)<input type="url" name="photoUrl"></label>
+            <label>Photo alt text<input name="photoAlt"></label>
+            <label><input type="checkbox" name="photoConsent"> Permission to publish the photo is documented</label>
+            <label>Success story<textarea name="story" maxlength="2000"></textarea></label>
+            <label><input type="checkbox" name="storyConsent"> Permission to publish the story is documented</label>
+            <label>Results<textarea name="results" maxlength="2000"></textarea></label>
+          </fieldset>
+          <button class="primary">Save draft</button>
+        </fieldset>
+      </form>
+      <p id="listing-feedback" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

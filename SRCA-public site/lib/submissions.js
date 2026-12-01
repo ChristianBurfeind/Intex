@@ -69,7 +69,7 @@ function parseInquiry(b, options) {
   if (v.type === "university" && (!v.program || !v.university))
     errors.push("Enter the university and program.");
   if (["donor", "funder"].includes(v.type) && !ranges.includes(v.range))
-    errors.push("Choose a giving range or “Prefer to discuss”.");
+    errors.push('Choose a giving range or "Prefer to discuss".');
   if (
     !v.pillars.length ||
     !v.pillars.every((x) => options.pillars.some((p) => p.pillar_code === x))

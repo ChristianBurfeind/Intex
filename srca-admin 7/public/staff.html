@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Staff | SRCA Admin Portal</title>
+  <link rel="stylesheet" href="/style.css"><script defer src="/staff.js"></script>
+</head>
+<body>
+  <header class="top"><a href="/admin"><img src="/logo.png" alt="Solomon Rise &amp; Care Association"></a><a href="/admin">Back to admin portal</a></header>
+  <section class="banner"><div class="wrap"><p>SRCA ADMIN PORTAL</p><h1>Staff</h1></div></section>
+  <main class="lower">
+    <section class="card details"><h2>Staff accounts</h2>
+      <div class="table-scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Access</th></tr></thead><tbody id="staff-rows"></tbody></table></div>
+    </section>
+    <section class="card details"><h2>Edit staff account</h2>
+      <form id="staff-form">
+        <label>Username<input name="username" readonly></label>
+        <label>Display name<input name="name" required maxlength="120"></label>
+        <label>Email (optional)<input name="email" type="email" maxlength="254"></label>
+        <label>Role<select name="role"><option value="admin">Admin</option><option value="editor">Editor</option><option value="viewer">Viewer</option></select></label>
+        <label>Access<select name="active"><option value="true">Active</option><option value="false">Disabled</option></select></label>
+        <button class="primary" disabled>Save changes</button>
+      </form>
+      <p id="staff-feedback" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>
