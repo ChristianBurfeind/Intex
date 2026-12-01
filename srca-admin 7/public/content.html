@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Website Editor | SRCA Admin Portal</title>
+  <link rel="stylesheet" href="/style.css"><script defer src="/content-editor.js"></script>
+</head>
+<body>
+  <header class="top"><a href="/admin"><img src="/logo.png" alt="Solomon Rise &amp; Care Association"></a></header>
+  <section class="banner"><div class="wrap"><h1>Website Editor</h1></div></section>
+  <div class="layout">
+    <aside class="sidebar staff-nav">
+      <nav class="staff-nav-group" aria-label="Inquiry views"><a class="sidebar-tab" href="/admin">Contacts &amp; inquiries</a></nav>
+      <nav class="staff-nav-group" aria-label="Staff tools">
+        <a class="sidebar-tab" href="/admin/field-review">Field Reports</a>
+        <a class="sidebar-tab" href="/admin/content" aria-current="page">Website Editor</a>
+      </nav>
+    </aside>
+    <main>
+      <section class="card details">
+        <h2>Pages</h2>
+        <nav id="website-pages" class="actions" aria-label="Website pages">
+          <button type="button" data-page="home" aria-pressed="true">Homepage</button>
+          <button type="button" data-page="about" aria-pressed="false">About</button>
+          <button type="button" data-page="our-work" aria-pressed="false">Our Work</button>
+          <button type="button" data-page="impact-map" aria-pressed="false">Impact Map</button>
+          <a href="/admin/listings">Projects &amp; businesses</a>
+        </nav>
+      </section>
+      <div class="lower editor-panels">
+        <section class="card details">
+          <h2 id="editor-page-title">Homepage</h2>
+          <p>Save a draft to keep working. Publish when the copy is ready for the public site.</p>
+          <form id="content-form">
+            <fieldset disabled>
+              <div id="editor-fields"></div>
+              <div class="actions"><button value="draft">Save draft</button><button value="publish" class="primary">Publish page</button></div>
+            </fieldset>
+          </form>
+          <p id="content-feedback" role="status"></p>
+        </section>
+        <section class="card details"><h2>Publishing history</h2><div id="history"></div></section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

@@ -85,7 +85,7 @@ async function publishedPage(slug) {
   );
   if (!revision) return { sections: [] };
   const sections = await db.all(
-    "SELECT heading,body FROM page_sections WHERE slug=? AND revision_no=? ORDER BY display_order",
+    "SELECT section_key,heading,body FROM page_sections WHERE slug=? AND revision_no=? ORDER BY display_order",
     [slug, revision.revision_no],
   );
   const media = await db.all(

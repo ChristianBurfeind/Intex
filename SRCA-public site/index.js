@@ -3,9 +3,14 @@ const path = require("node:path");
 const db = require("./lib/db");
 const { router, notFound } = require("./routes/public");
 const reports = require("./routes/reports");
-function makeApp({ adminRouter, fieldRouter } = {}) {
+function makeApp({ adminRouter, fieldRouter, combinedRouter } = {}) {
   const app = express();
   app.disable("x-powered-by");
+  if (combinedRouter) {
+    app.use(combinedRouter);
+    app.locals.portal = "/admin";
+    app.locals.fieldApp = "/field/";
+  }
   const hops = Number(process.env.TRUST_PROXY_HOPS || 0);
   if (hops) app.set("trust proxy", hops);
   app.set("view engine", "ejs");
@@ -13,7 +18,7 @@ function makeApp({ adminRouter, fieldRouter } = {}) {
   app.use((req, res, next) => {
     res.set({
       "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "no-referrer",
+      "Referrer-Policy": "strict-origin",
       "Content-Security-Policy":
         "default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: https://tile.openstreetmap.org https://unpkg.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     });
