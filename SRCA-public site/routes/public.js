@@ -31,6 +31,7 @@ router.use((req, res, next) => {
     demo: process.env.SRCA_DEMO === "1",
     cms: { sections: [] },
     icons: content.icons,
+    canonicalPillar: content.canonicalPillar,
     safeLink,
     date: (v) =>
       v
@@ -66,7 +67,7 @@ router.get("/", async (req, res) => {
   await page(res, "home", "home", "Home", {
     items,
     pillars,
-    profile,
+    profile: content.withProfileDefaults(profile),
     totals: data.totals(items),
   });
 });
@@ -78,7 +79,7 @@ router.get("/about", async (req, res) => {
       "SELECT o.name,p.public_summary,p.website_url FROM public_partners p JOIN organizations o ON p.organization_key=o.organization_key ORDER BY display_order",
     ),
   ]);
-  await page(res, "about", "about", "About", { profile, leaders, partners });
+  await page(res, "about", "about", "About", { profile: content.withProfileDefaults(profile), leaders, partners: partners.length ? partners : content.partners });
 });
 router.get("/our-work", async (req, res) =>
   page(res, "our-work", "work", "Our work", {
@@ -87,9 +88,8 @@ router.get("/our-work", async (req, res) =>
   }),
 );
 router.get("/our-work/:pillar", async (req, res) => {
-  const [pillar] = await db.all("SELECT * FROM pillars WHERE pillar_code=?", [
-    req.params.pillar,
-  ]);
+  const allPillars = (await data.lists()).pillars;
+  const pillar = allPillars.find(p => p.pillar_code === req.params.pillar) || allPillars.find(p => content.canonicalPillar(p.pillar_code) === content.canonicalPillar(req.params.pillar));
   if (!pillar) return notFound(res);
   const items = (await data.workList()).filter(
     (w) => w.pillar_code === pillar.pillar_code,
@@ -167,13 +167,17 @@ router.get("/media/:ref", async (req, res) => {
 });
 router.get("/get-involved", async (req, res) =>
   page(res, "get-involved", "involved", "Get involved", {
-    paths: await db.all(
-      "SELECT * FROM support_paths ORDER BY CASE path_key WHEN 'donors' THEN 1 WHEN 'universities' THEN 2 ELSE 3 END",
-    ),
+    paths: await (async () => {
+      const rows = await db.all("SELECT * FROM support_paths ORDER BY CASE path_key WHEN 'donors' THEN 1 WHEN 'universities' THEN 2 ELSE 3 END");
+      if (rows.length) return rows;
+      const {types} = await data.lists();
+      return content.supportPaths.filter(p => types.some(t => t.inquiry_type_code === p.inquiry_type_code));
+    })(),
   }),
 );
 const allowedSources = [
   "/contact",
+  "/get-involved",
   "/get-involved/donors",
   "/get-involved/universities",
   "/get-involved/businesses",
