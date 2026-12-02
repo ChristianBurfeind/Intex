@@ -1,0 +1,4 @@
+<div class="cards pillars"><% for(const p of pillars){ %><a class="pillar <%= canonicalPillar(p.pillar_code) %>" href="/our-work/<%= href(p.pillar_code) %>"><span class="icon"><%- include('icon',{name:icons[p.pillar_code]}) %></span><span class="arrow" aria-hidden="true">→</span>
+    <h3><%= p.name %></h3>
+    <p><%= p.goal %></p>
+  </a><% } %></div>
