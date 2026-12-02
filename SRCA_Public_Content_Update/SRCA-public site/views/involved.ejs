@@ -1,0 +1,6 @@
+<%- include('partials/header') %><%- include('partials/intro',{section:'Get involved',lead:'Choose how you would like to work with families and communities in the Solomon Islands.'}) %><div class="wrap sections">
+  <div class="cards"><% for(const p of paths){ %><article class="box">
+      <h2><%= p.audience_label %></h2>
+      <p><%= p.path_copy %></p><a class="textlink" href="/inquiry?type=<%= href(p.inquiry_type_code) %>&amp;from=/get-involved/<%= href(p.path_key) %>">Contact SRCA →</a><% if(p.path_key==='universities'){ %><p><a href="/university-projects">Browse open projects</a></p><% } %>
+    </article><% } %></div><p><a class="button dark" href="/inquiry?from=/get-involved">Send a general inquiry →</a></p><a href="/contact">Another way to help? Contact us.</a>
+</div><%- include('partials/footer') %>

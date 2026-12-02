@@ -1,0 +1,8 @@
+<%- include('partials/header') %><%- include('partials/intro',{section:'Our businesses',lead:'Local businesses give Solomon Islanders a place to learn a trade, earn an income and prepare to run a business of their own.'}) %>
+<div class="wrap sections">
+  <%- include('partials/editorial-gallery',{photos:[{file:'business-class-full.webp',alt:'Participants at a small business class',caption:'Small business learning and collaboration'}]}) %>
+  <section><h2>Building self-reliance through work</h2><p>SRCA engages local community members in projects that provide both livelihood and service. Practical work and business learning help families build skills and move toward greater self-reliance.</p><p>For opportunities to mentor, share expertise or support local livelihoods, get in touch with the association.</p></section>
+  <section>
+    <h2>Business profiles</h2><%- include('partials/works',{empty:'Individual business profiles have yet to be published. For details about employment or partnering with a business, contact our team.'}) %>
+  </section><a class="button dark" href="/inquiry?type=business&from=/businesses">Ask about a business →</a>
+</div><%- include('partials/footer') %>
