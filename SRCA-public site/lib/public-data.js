@@ -107,7 +107,7 @@ async function publishedPage(slug) {
 async function lists() {
   const [pillars, types, support] = await Promise.all([
     db.all(
-      "SELECT * FROM pillars ORDER BY CASE pillar_code WHEN 'education' THEN 1 WHEN 'basic-needs' THEN 2 WHEN 'job-creation' THEN 3 ELSE 4 END",
+      "SELECT * FROM pillars ORDER BY CASE pillar_code WHEN 'education' THEN 1 WHEN 'basic-needs' THEN 2 WHEN 'basic_needs' THEN 2 WHEN 'job-creation' THEN 3 WHEN 'jobs' THEN 3 ELSE 4 END",
     ),
     db.all("SELECT * FROM inquiry_types ORDER BY label"),
     db.all("SELECT * FROM support_types ORDER BY label"),
