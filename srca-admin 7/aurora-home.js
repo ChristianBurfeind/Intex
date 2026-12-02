@@ -53,7 +53,7 @@ async function read(tx = db, slug = 'home') {
 async function save(data, username, publish, json, slug = 'home') {
   const fields = pageFields(slug);
   // Map the prototype editor to the seeded local identity until shared auth is connected.
-  if (username !== 'editor') return json(403,{error:'Sign in as the local demo editor.'});
+  if (!staffRef && username !== 'editor') return json(403,{error:'Sign in as the local demo editor.'});
   const draft = {};
   for (const name of Object.keys(fields)) {
     const optional = ['photo','photoAlt','history'].includes(name);
@@ -65,8 +65,8 @@ async function save(data, username, publish, json, slug = 'home') {
     draft[name] = value.trim();
   }
   const result = await db.transaction(async tx => {
-    const [actor] = await tx.all("SELECT staff_ref FROM staff_accounts WHERE staff_ref = 'DEMO-JAMIE' AND role_code = 'editor'");
-    if (!actor) return {code:403, body:{error:'The local demo editor is missing from the database.'}};
+    const [actor] = await tx.all("SELECT staff_ref FROM staff_accounts WHERE staff_ref = ? AND role_code IN ('admin', 'editor') AND (CAST(? AS text) IS NULL OR account_status = 'active')", [staffRef || 'DEMO-JAMIE', staffRef || null]);
+    if (!actor) return {code:403, body:{error:'An authorized staff account is required.'}};
     await tx.run("INSERT INTO pages(slug) VALUES (?) ON CONFLICT DO NOTHING", [slug]);
     await tx.all("SELECT slug FROM pages WHERE slug = ? FOR UPDATE", [slug]);
     const [latest] = await tx.all("SELECT revision_no, title, search_description FROM page_revisions WHERE slug = ? ORDER BY revision_no DESC LIMIT 1", [slug]);

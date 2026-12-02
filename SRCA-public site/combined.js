@@ -1,4 +1,10 @@
 const express = require('express');
+const production = process.env.NODE_ENV === 'production';
+if (production) {
+  if (!process.env.SRCA_DATABASE_SECRET) throw new Error('Set SRCA_DATABASE_SECRET for production.');
+  process.env.DB_CA_FILE ||= '/etc/pki/srca/aurora-us-east-2.pem';
+}
+require('./lib/database-secret').configureDatabase();
 const {makeApp} = require('./index');
 const db = require('./lib/db');
 const {handleAdmin} = require('../srca-admin 7/server');
@@ -10,6 +16,16 @@ const adminAssets = new Set([
 ]);
 const adminPaths = /^\/(?:admin|editor-photo|api\/(?:admin|auth|contacts|staff))(?:\/|$)/;
 const router = express.Router();
+if (production && (!process.env.SRCA_COGNITO_SECRET || !process.env.SRCA_COGNITO_CALLBACK)) {
+  router.use((req, res, next) => {
+    if (req.path.startsWith('/auth/') || req.path === '/staff-login' ||
+        req.path === '/field' || req.path.startsWith('/field/') || adminPaths.test(req.path)) {
+      return res.status(503).send('Staff sign-in is being configured.');
+    }
+    next();
+  });
+}
+require('./lib/cognito-routes').mountCognito(router, db);
 router.get(/^\/field$/, (req, res, next) => {
   if (req.path.endsWith('/')) return next();
   return res.redirect(308, '/field/');
@@ -23,7 +39,8 @@ router.use((req, res, next) => {
 });
 
 const port = Number(process.env.PORT || 3003);
-const server = makeApp({combinedRouter:router}).listen(port, '127.0.0.1', () => {
+const host = process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1';
+const server = makeApp({combinedRouter:router}).listen(port, host, () => {
   console.log('SRCA combined preview: http://localhost:'+server.address().port);
 });
 process.on('SIGTERM', () => server.close(() => Promise.all([db.close(),field.close()])));

@@ -23,7 +23,54 @@ function recordLabel(record) {
   return 'Sent for review';
 }
 function connection(){const el=document.querySelector('#connection');el.className=navigator.onLine?'':'offline';el.textContent=navigator.onLine?'Online • records save on this phone first':'Offline • records save on this phone'}
-function login(){page='login';nav.hidden=true;main.innerHTML=`<img class="brand" src="./full.svg" alt="Solomon Rise & Care Association"><h1>Staff sign in</h1><p>Connect to the internet for your first sign in.</p><form id="login"><label for="email">Email</label><input id="email" type="email" required autocomplete="username"><label for="password">Password</label><input id="password" type="password" required autocomplete="current-password"><button class="wide">Sign in</button><p id="message" role="alert"></p></form><button id="recover" class="wide secondary">Recover pending records</button>`;document.querySelector("#recover").onclick=recovery;document.querySelector("#email").value=user?.email||"";document.querySelector('#login').onsubmit=async e=>{e.preventDefault();try{const next=await api('login',{email:document.querySelector('#email').value,password:document.querySelector('#password').value});const pending=(await all()).filter(r=>r.status!=='sent');if(pending.some(r=>r.owner!==next.email && (!r.staffRef||r.staffRef!==next.staffRef)))throw Error('Pending records belong to another worker. Use Recover pending records to back them up before switching accounts.');for(const r of pending){if(r.staffRef===next.staffRef&&r.owner!==next.email){r.owner=next.email;await store('records','put',r)}}user=next;await set('user',user);await set('renewRequired',false);try{projects=await api('projects');await set('projects',projects)}catch(e){projects=await meta('projects')||[];}await show('home');sync()}catch(e){document.querySelector('#message').textContent=e.message}}}
+async function acceptSignIn(next){const pending=(await all()).filter(r=>r.status!=='sent');if(pending.some(r=>r.owner!==next.email && (!r.staffRef||r.staffRef!==next.staffRef)))throw Error('Pending records belong to another worker. Use Recover pending records to back them up before switching accounts.');for(const r of pending){if(r.staffRef===next.staffRef&&r.owner!==next.email){r.owner=next.email;await store('records','put',r)}}user=next;await set('user',user);await set('renewRequired',false);try{projects=await api('projects');await set('projects',projects)}catch(e){projects=await meta('projects')||[];}await show('home');sync()}
+async function login(){
+  page='login';
+  nav.hidden=true;
+  main.innerHTML='<img class="brand" src="./full.svg" alt="Solomon Rise & Care Association"><h1>Staff sign in</h1><form id="login"><p id="message" role="alert">Checking sign-in availability…</p></form><button id="recover" class="wide secondary">Recover pending records</button>';
+  document.querySelector('#recover').onclick=recovery;
+  const form=document.querySelector('#login');
+  const mode=navigator.onLine ? await api('sign-in-mode').catch(()=>null) : null;
+  if(!form.isConnected)return;
+  if(!mode){
+    form.querySelector('#message').textContent='Connect to the server to sign in.';
+    return;
+  }
+  if(mode.cognito){
+    form.innerHTML='<button class="wide">Sign in with Cognito</button><p id="message" role="alert"></p>';
+    form.onsubmit=event=>{event.preventDefault();location.assign('/auth/login?app=field')};
+    return;
+  }
+  form.innerHTML="<label for=\"email\">Email</label><input id=\"email\" type=\"email\" required autocomplete=\"username\"><label for=\"password\">Password</label><input id=\"password\" type=\"password\" required autocomplete=\"current-password\"><button class=\"wide\">Sign in</button><p id=\"message\" role=\"alert\"></p>";
+  document.querySelector("#email").value=user?.email||"";document.querySelector('#login').onsubmit=async e=>{e.preventDefault();try{const next=await api('login',{email:document.querySelector('#email').value,password:document.querySelector('#password').value});await acceptSignIn(next)}catch(e){document.querySelector('#message').textContent=e.message}}
+}
+async function signOut(){
+  const message=document.querySelector('#msg');
+  if(busy || !navigator.onLine){
+    message.textContent=busy ? 'Wait for sync to finish.' : 'Connect to the internet to sign out.';
+    return;
+  }
+  try{
+    const mode=await api('sign-in-mode');
+    let redirectTo;
+    if(mode.cognito){
+      const response=await fetch('/api/auth/logout',{method:'POST'});
+      if(!response.ok){
+        const detail=await response.json().catch(()=>null);
+        throw Error(detail?.error || `Cognito sign-out request failed (${response.status}).`);
+      }
+      ({redirectTo}=await response.json());
+    }
+    await api('sign-out',{});
+    await set('user',null);
+    await set('projects',[]);
+    user=null;
+    projects=[];
+    reviewStatuses.clear();
+    if(redirectTo)location.assign(redirectTo);
+    else await login();
+  }catch(error){message.textContent=error.message}
+}
 async function show(p){if(!user||user.offlineUntil<Date.now())return login();page=p;nav.hidden=false;nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));const rows=(await all()).filter(r=>r.owner===user.email),pending=rows.filter(r=>r.status!=='sent');const warning=(await meta('renewRequired')||user.offlineUntil-Date.now()<30*86400000)?'<article>Offline access expires soon. Renew your sign in while online.</article>':'';if(p==='home'){
   main.innerHTML=warning+`<h1>New report</h1><p>What would you like to record?</p>
     <span class="tag">${pending.length} / 10 waiting to sync</span>
@@ -45,10 +92,11 @@ async function show(p){if(!user||user.offlineUntil<Date.now())return login();pag
   <section class="settings-device" aria-labelledby="device-settings">
     <h2 id="device-settings">On this device</h2>
     <button id="recover" class="wide secondary">Recover pending records</button>
+    <button id="signout" class="wide secondary">Sign out</button>
     <button id="persist" class="wide secondary">Request durable storage</button>
     <p id="msg" role="status"></p>
   </section>
-</div>`;document.querySelector('#renew').onclick=login;document.querySelector('#recover').onclick=recovery;document.querySelector('#persist').onclick=async()=>document.querySelector('#msg').textContent=await navigator.storage?.persist?.()?'Durable storage granted':'Storage protection not granted';}}
+</div>`;document.querySelector('#renew').onclick=login;document.querySelector('#signout').onclick=signOut;document.querySelector('#recover').onclick=recovery;document.querySelector('#persist').onclick=async()=>document.querySelector('#msg').textContent=await navigator.storage?.persist?.()?'Durable storage granted':'Storage protection not granted';}}
 function record(kind) {
  const choices = projects.filter(item => item.type === kind);
  const label = kind === 'Business' ? 'business' : 'project';
@@ -73,7 +121,7 @@ async function compress(file){const img=await createImageBitmap(file),c=document
 function renderPhotos(){const el=document.querySelector('#photos');el.innerHTML=photos.map((p,i)=>`<article class="photo"><img src="${p.data}" alt="Visit photo ${i+1}"><label>Consenting individuals — typed names, one per line<textarea data-name="${i}" maxlength="1000">${esc(p.consent)}</textarea></label><label><input type="checkbox" data-confirm="${i}" ${p.confirmed?'checked':''}> Each named person agrees to this photo being stored and shared for SR&C reporting (draft wording).</label><button type="button" class="secondary" data-remove="${i}">Remove photo</button></article>`).join('');el.querySelectorAll('[data-name]').forEach(x=>x.oninput=()=>photos[x.dataset.name].consent=x.value);el.querySelectorAll('[data-confirm]').forEach(x=>x.onchange=()=>photos[x.dataset.confirm].confirmed=x.checked);el.querySelectorAll('[data-remove]').forEach(x=>x.onclick=()=>{photos.splice(x.dataset.remove,1);renderPhotos()})}
 async function sync(manual=false){if(busy||!user||!navigator.onLine||page==='login'||page==='recovery'||user.offlineUntil<Date.now())return;busy=true;let msg='All queued records sent.';try{for(const r of (await all()).filter(r=>r.owner===user.email&&r.status==='waiting to sync')){try{await api('records',r.payload);r.status='sent';r.payload.photos=[];await store('records','put',r)}catch(e){if(e.status===409){r.status='conflict';r.conflict=e.conflict;await store('records','put',r);msg='A conflict needs review.';continue}throw e}}await refreshReviewStatuses()}catch(e){msg=e.message;if(e.status===401){await set('renewRequired',true);}}finally{busy=false;if(['records','sync'].includes(page)&&!nav.hidden){await show(page);document.querySelector('#syncmsg').textContent=msg}}}
 function compare(r){main.innerHTML=`<h1>Compare versions</h1><p>Both versions are preserved for admin review. Do not create a duplicate record.</p><h2>Server version</h2><pre style="white-space:pre-wrap">${esc(JSON.stringify({...r.conflict.existing,photos:undefined},null,2))}</pre><h2>Your version</h2><pre style="white-space:pre-wrap">${esc(JSON.stringify({...r.payload,photos:undefined},null,2))}</pre><button id="backsync">Back to queue</button>`;document.querySelector('#backsync').onclick=()=>show('sync')}
-nav.onclick=e=>{const b=e.target.closest('[data-page]');if(b&& (page!=='record'||confirm('Discard unsaved visit?')))show(b.dataset.page)};window.addEventListener('online',()=>{connection();sync()});window.addEventListener('offline',connection);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});setInterval(()=>sync(),60000);(async()=>{connection();if('serviceWorker'in navigator)await navigator.serviceWorker.register('./sw.js').catch(console.error);user=await meta('user');projects=await meta('projects')||[];if(user&&user.offlineUntil>Date.now()){await show('home');if(navigator.onLine){try{projects=await api('projects');await set('projects',projects);if(page==='home')show('home')}catch{}sync()}}else login()})().catch(e=>main.textContent='Unable to open local storage: '+e.message);
+nav.onclick=e=>{const b=e.target.closest('[data-page]');if(b&& (page!=='record'||confirm('Discard unsaved visit?')))show(b.dataset.page)};window.addEventListener('online',()=>{connection();sync()});window.addEventListener('offline',connection);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});setInterval(()=>sync(),60000);(async()=>{connection();if('serviceWorker'in navigator)await navigator.serviceWorker.register('./sw.js').catch(console.error);user=await meta('user');projects=await meta('projects')||[];if(new URLSearchParams(location.search).has('signed-in')){history.replaceState(null,'',location.pathname);try{await acceptSignIn(await api('staff-session',{}));return}catch(error){await login();document.querySelector('#message').textContent=error.message;return}}if(user&&user.offlineUntil>Date.now()){await show('home');if(navigator.onLine){try{projects=await api('projects');await set('projects',projects);if(page==='home')show('home')}catch{}sync()}}else login()})().catch(e=>main.textContent='Unable to open local storage: '+e.message);
 
 async function recovery(){
  if(busy){alert('Wait for synchronization to finish.');return;}page='recovery';nav.hidden=true;

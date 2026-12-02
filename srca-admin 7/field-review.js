@@ -16,7 +16,7 @@ async function pending() {
   `);
 }
 
-async function decide(data) {
+async function decide(data, staffRef) {
   const {entryRef, reviewNo, decision} = data ?? {};
   if (typeof entryRef !== 'string' || !entryRef || entryRef.length > 100 ||
       !Number.isInteger(reviewNo) || !['approved','rejected'].includes(decision)) {
@@ -33,8 +33,8 @@ async function decide(data) {
     if (report?.review_no !== reviewNo || report?.review_status !== 'pending' || report.sync_status !== 'synced') {
       return [409,{error:'The report changed or is still syncing. Reload the review queue.'}];
     }
-    const [actor] = await tx.all("SELECT staff_ref FROM staff_accounts WHERE staff_ref = 'DEMO-JAMIE' AND role_code = 'editor'");
-    if (!actor) return [403,{error:'The local demo editor is missing from the database.'}];
+    const [actor] = await tx.all("SELECT staff_ref FROM staff_accounts WHERE staff_ref = ? AND role_code IN ('admin', 'editor') AND (CAST(? AS text) IS NULL OR account_status = 'active')", [staffRef || 'DEMO-JAMIE', staffRef || null]);
+    if (!actor) return [403,{error:'An authorized staff account is required.'}];
     await tx.run(`INSERT INTO entry_reviews
       (entry_ref, review_no, review_status, reviewer_ref, reviewed_at) VALUES (?, ?, ?, ?, now())`,
       [entryRef,reviewNo+1,decision,actor.staff_ref]);
