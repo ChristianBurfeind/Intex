@@ -45,8 +45,8 @@ async function initCrm() {
   $('#export').hidden = model.role !== 'admin';
   $('#logout').onclick = async () => {
     try {
-      await api('/api/auth/logout', 'POST');
-      location.assign('/staff-login');
+      const { redirectTo } = await api('/api/auth/logout', 'POST');
+      location.assign(redirectTo || '/staff-login');
     } catch (error) {
       $('#feedback').textContent = error.message;
     }

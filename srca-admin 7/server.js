@@ -3,7 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {randomUUID} = require('node:crypto');
 const {createAuth} = require('./auth');
-if (process.env.NODE_ENV === 'production') {
+const production = process.env.NODE_ENV === 'production';
+if (production && require.main === module) {
   throw new Error('Replace prototype staff authentication before production deployment.');
 }
 const sharedCrm = process.env.DATABASE_URL || process.env.DB_HOST
@@ -12,7 +13,7 @@ const db = process.env.SRCA_DATA || path.join(__dirname, 'contacts.json');
 const content = require("./content").createContent(db + ".content.json");
 const homeEditor = sharedCrm ? require('./aurora-home') : content;
 const fieldReview = sharedCrm ? require('./field-review') : null;
-const auth = createAuth(process.env.SRCA_AUTH || db + '.staff.json');
+const auth = production ? null : createAuth(process.env.SRCA_AUTH || db + '.staff.json');
 const pillars = ['Education','Basic Needs','Job Creation'];
 const listings = require("./listings").createListings(db + ".listings.json", pillars);
 const statuses = ['New','Contacted','In conversation','Partner/Donor','Closed'];
@@ -81,6 +82,10 @@ function renderListings(template, kind) {
 const pages = {'/':'index.html','/contact':'inquiry.html','/inquiry':'inquiry.html','/admin':'admin.html','/admin/staff':'staff.html','/admin/content':'content.html','/admin/listings':'listings-admin.html','/listings-admin.js':'listings-admin.js','/businesses':'listings-public.html','/projects':'listings-public.html','/content-editor.js':'content-editor.js','/staff.js':'staff.js','/staff-login':'login.html','/login.js':'login.js','/app.js':'app.js','/style.css':'style.css','/logo.png':'logo.png','/banner.webp':'banner.webp'};
 const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webp':'image/webp'};
 async function handleAdmin(req,res) {
+  if (production && !req.cognitoEnabled) {
+    res.writeHead(503);
+    return res.end('Staff sign-in is being configured.');
+  }
   function json(code,data) {
     res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});
     res.end(JSON.stringify(data));
@@ -88,7 +93,17 @@ async function handleAdmin(req,res) {
   const url = new URL(req.url,'http://localhost');
   try {
     const route = url.pathname;
-    const session = auth.session(req);
+    const currentSession = () => req.cognitoEnabled
+      ? req.cognitoStaff && {
+        role: req.cognitoStaff.role_code,
+        username: req.cognitoStaff.email,
+        staffRef: req.cognitoStaff.staff_ref,
+      }
+      : auth.session(req);
+    const session = currentSession();
+    const canEdit = current => current && (req.cognitoEnabled
+      ? ['admin', 'editor'].includes(current.role)
+      : current.role === 'editor' && current.username === 'editor');
     const protectedApi = route === '/api/contacts' || route.startsWith('/api/contacts/');
     const staffApi = route === '/api/staff';
     const reviewApi = route === '/api/admin/field-review';
@@ -104,6 +119,7 @@ async function handleAdmin(req,res) {
       }
     }
     if (req.method === 'POST' && ['/api/auth/login','/api/auth/logout'].includes(route)) {
+      if (req.cognitoEnabled) return json(403, {error:'Use Cognito staff sign-in.'});
       return await auth.handle(req,res,route,body,json);
     }
     if (route === '/admin/field-review' && req.method === 'GET') {
@@ -120,14 +136,14 @@ async function handleAdmin(req,res) {
     }
     if (reviewApi) {
       if (!session) return json(401,{error:'Staff sign-in required.'});
-      if (session.role !== 'editor' || session.username !== 'editor') return json(403,{error:'Sign in as the local demo editor.'});
+      if (!canEdit(session)) return json(403,{error:'Editor access required.'});
       if (!fieldReview) return json(503,{error:'Connect the admin portal to PostgreSQL first.'});
       if (req.method === 'GET') return json(200,await fieldReview.pending());
       if (req.method === 'POST') {
         const data = await body(req);
-        const current = auth.session(req);
-        if (current?.role !== 'editor' || current.username !== 'editor') return json(403,{error:'Editor access required.'});
-        return json(...await fieldReview.decide(data));
+        const current = currentSession();
+        if (!canEdit(current)) return json(403,{error:'Editor access required.'});
+        return json(...await fieldReview.decide(data,current.staffRef));
       }
     }
     if ((['/admin','/admin/staff','/admin/content','/admin/listings'].includes(route)) && !session) {
@@ -146,15 +162,15 @@ async function handleAdmin(req,res) {
     if (contentApi && contentMatch[1] !== 'home' && !sharedCrm) return json(503,{error:'Connect PostgreSQL to edit this page.'});
     if (contentApi && !contentMatch[2] && req.method === 'GET') {
       return json(200,{...(await homeEditor.read(undefined,contentMatch[1])), role:session.role,
-        readOnly:Boolean(sharedCrm && session.username !== 'editor')});
+        readOnly:Boolean(sharedCrm && !canEdit(session))});
     }
     const publish = Boolean(contentMatch?.[2]);
     if (contentApi && ((!publish && req.method === 'PUT') || (publish && req.method === 'POST'))) {
       if (session.role === 'viewer') return json(403,{error:'Edit access required.'});
       const data = await body(req);
-      const current = auth.session(req);
+      const current = currentSession();
       if (!current || current.role === 'viewer') return json(403,{error:'Edit access required.'});
-      return await homeEditor.save(data,current.username,publish,json,contentMatch[1]);
+      return await homeEditor.save(data,current.username,publish,json,contentMatch[1],current.staffRef);
     }
     if (listingApi && !session) return json(401,{error:'Staff sign-in required.'});
     if (route === '/api/admin/listings' && req.method === 'GET') {
@@ -163,7 +179,7 @@ async function handleAdmin(req,res) {
     if (listingApi && req.method === 'POST') {
       if (session.role === 'viewer') return json(403,{error:'Edit access required.'});
       const data = listingPublish ? null : await body(req);
-      const current = auth.session(req);
+      const current = currentSession();
       if (!current || current.role === 'viewer') return json(403,{error:'Edit access required.'});
       return listingPublish
         ? listings.publish(listingPublish[1],current.username,json)
@@ -172,6 +188,7 @@ async function handleAdmin(req,res) {
     if (req.method === 'GET' && ['/api/public/businesses','/api/public/projects'].includes(route)) {
       return json(200,listings.published(route.split('/').at(-1)).map(publicListing));
     }
+    if (staffApi && req.cognitoEnabled) return json(403,{error:'Manage Cognito staff accounts in AWS.'});
     if (staffApi && !session) return json(401,{error:'Staff sign-in required.'});
     if ((staffApi || route === '/admin/staff') && session.role !== 'admin') {
       return json(403,{error:'Only admins can manage staff.'});
@@ -179,7 +196,7 @@ async function handleAdmin(req,res) {
     if (staffApi && req.method === 'GET') return json(200, {staff:auth.listStaff(), username:session.username});
     if (staffApi && req.method === 'PATCH') {
       const data = await body(req);
-      const current = auth.session(req);
+      const current = currentSession();
       if (current?.role !== 'admin') return json(403,{error:'Only admins can manage staff.'});
       return auth.updateStaff(current,data,json);
     }
@@ -219,7 +236,7 @@ async function handleAdmin(req,res) {
     if (req.method === 'POST' && ['/api/inquiry','/api/contacts'].includes(url.pathname)) {
       const data = await body(req);
       const inquiry = url.pathname === '/api/inquiry';
-      const current = auth.session(req);
+      const current = currentSession();
       if (!inquiry && (!current || current.role === 'viewer')) return json(403,{error:'Edit access required.'});
       const name = clean(data.name,120);
       const email = clean(data.email,254).toLowerCase();
@@ -243,7 +260,7 @@ async function handleAdmin(req,res) {
     const match = /^\/api\/contacts\/([a-f0-9-]+)$/.exec(url.pathname);
     if (req.method === 'PATCH' && match) {
       const data = await body(req);
-      const current = auth.session(req);
+      const current = currentSession();
       if (!current || current.role === 'viewer') return json(403,{error:'Edit access required.'});
       const next = structuredClone(contacts);
       const contact = next.find(c=>c.id===match[1]);

@@ -1,0 +1,14 @@
+{
+  "name": "srca-platform",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "workspaces": [
+    "SRCA-public site",
+    "SRCA_Field_App"
+  ],
+  "scripts": {
+    "start": "node \"SRCA-public site/combined.js\""
+  }
+}

@@ -6,9 +6,36 @@ const app=express(); if(!process.env.DATABASE_URL)throw Error('DATABASE_URL requ
 const db=new Pool({connectionString:process.env.DATABASE_URL,options:'-c search_path=srca,pg_catalog',...(process.env.DB_CA_FILE?{ssl:{ca:fs.readFileSync(process.env.DB_CA_FILE,'utf8'),rejectUnauthorized:true}}:{})});
 const s3=process.env.S3_BUCKET?new S3Client({}):null;
 const day=86400000; const tokenHash=t=>crypto.createHash('sha256').update(t).digest('hex');
-if(process.env.NODE_ENV==='production')throw Error('Demo authentication must be replaced before production deployment');
+if(process.env.NODE_ENV==='production' && require.main===module)throw Error('Use the combined app for production.');
+app.use((req,res,next)=>{
+  if(process.env.NODE_ENV==='production' && !req.cognitoEnabled)return res.sendStatus(503);
+  next();
+});
 app.use(express.json({limit:'5mb'}));app.use('/api',(req,res,next)=>{res.set('Cache-Control','no-store');next()});
 const route=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
+app.get('/api/sign-in-mode', (req, res) => res.json({ cognito: Boolean(req.cognitoEnabled) }));
+app.post('/api/sign-out', route(async (req, res) => {
+  const token = req.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+  if (token) await db.query('DELETE FROM field_app_sessions WHERE token_hash = $1', [tokenHash(token)]);
+  res.json({});
+}));
+app.post('/api/staff-session', route(async (req, res) => {
+  if (!req.cognitoEnabled || !req.cognitoStaff) return res.sendStatus(401);
+  if (req.get('Sec-Fetch-Site') !== 'same-origin') return res.sendStatus(403);
+  const { staff_ref: staffRef, email, field_app_access: allowed } = req.cognitoStaff;
+  if (!allowed) return res.sendStatus(403);
+  const token = crypto.randomBytes(32).toString('hex');
+  const offlineUntil = Date.now() + 365 * day;
+  await db.query(
+    'INSERT INTO field_app_sessions(token_hash, staff_ref, expires_at) VALUES($1,$2,$3)',
+    [tokenHash(token), staffRef, new Date(offlineUntil)],
+  );
+  return res.json({ token, email, staffRef, offlineUntil });
+}));
+app.post('/api/login', (req, res, next) => {
+  if (req.cognitoEnabled) return res.sendStatus(403);
+  next();
+});
 app.post('/api/login',route(async(req,res)=>{const {email,password}=req.body;if(!process.env.DEMO_PASSWORD||password!==process.env.DEMO_PASSWORD||!['lani@example.org','jamie@example.org'].includes(email))return res.sendStatus(401);const u=(await db.query('SELECT * FROM staff_accounts WHERE email=$1 AND account_status=$2',[email,'active'])).rows[0];if(!u||(!u.field_app_access&&!['admin','editor'].includes(u.role_code)))return res.sendStatus(403);const token=crypto.randomBytes(32).toString('hex');await db.query('INSERT INTO field_app_sessions(token_hash,staff_ref,expires_at) VALUES($1,$2,$3)',[tokenHash(token),u.staff_ref,new Date(Date.now()+365*day)]);res.json({token,email:u.email,staffRef:u.staff_ref,offlineUntil:Date.now()+365*day});}));
 const auth=route(async(req,res,next)=>{const token=req.get('Authorization')?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];if(!token)return res.sendStatus(401);const s=(await db.query('SELECT staff_ref AS ref FROM field_app_sessions WHERE token_hash=$1 AND expires_at>now()',[tokenHash(token)])).rows[0];if(!s)return res.sendStatus(401);req.user=(await db.query('SELECT * FROM staff_accounts WHERE staff_ref=$1 AND account_status=$2',[s.ref,'active'])).rows[0];if(!req.user)return res.sendStatus(401);next()});
 app.post('/api/record-status', auth, route(async (req, res) => {
