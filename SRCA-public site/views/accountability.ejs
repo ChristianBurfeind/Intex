@@ -13,6 +13,6 @@
   <% for(const [name,key] of [['Annual reports','annual'],['Governance documents','governance'],['Other publications','other']]){const entries=docs.filter(d=>key==='other'?!['annual','governance'].includes(d.document_type):d.document_type===key);if(key==='other'&&!entries.length)continue; %><section>
     <h2><%= name %></h2><% if(entries.length){ %><ul class="reading-list"><% for(const d of entries){ %><li><a class="textlink" href="/documents/<%= href(d.document_key) %>"><%= d.document_title %> (PDF) ↓</a>
         <p><%= d.summary %></p>
-      </li><% } %></ul><% }else{ %><p class="notice">No annual report is available for download yet.</p><% } %>
+      </li><% } %></ul><% }else{ %><p class="notice">No <%= key === 'annual' ? 'annual report' : 'governance document' %> is available for download yet.</p><% } %>
   </section><% } %>
 </div><%- include('partials/footer') %>

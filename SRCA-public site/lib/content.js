@@ -63,4 +63,27 @@ const placements = {
   },
   founders: { file: "founders.webp", alt: "", help: "Founders" },
 };
-module.exports = { programs, icons, actions, placements };
+// Shared Aurora codes differ from the original standalone site codes.
+const canonicalPillar = code => ({basic_needs:'basic-needs', jobs:'job-creation'}[code] || code);
+for (const code of ['basic_needs','jobs']) {
+  icons[code] = icons[canonicalPillar(code)];
+  actions[code] = actions[canonicalPillar(code)];
+  programs[code] = programs[canonicalPillar(code)];
+}
+const profileDefaults = {
+  mission: 'We support families through education, safe housing, clean water, humanitarian assistance and opportunities for self-reliance.',
+  history: 'Solomon Rise & Care works alongside local Church leaders, donors and communities to identify needs and support families in the Solomon Islands.',
+  legal_status: 'The association’s company profile lists CT 134 of 2026 under the Charitable Trust Act.'
+};
+const partners = [
+  {name:'The Lindley Family', public_summary:'Founding supporters whose charitable generosity is the foundation of SRCA’s work.'},
+  {name:'The Church of Jesus Christ of Latter-day Saints', public_summary:'Provides spiritual guidance and direction in extending assistance to communities.'},
+  {name:'Local Church leaders, Relief Society sisters and volunteers', public_summary:'Help identify families most in need.'}
+];
+const supportPaths = [
+  {path_key:'donors', audience_label:'Donors', inquiry_type_code:'donor', path_copy:'Discuss a gift for school fees, safe homes or local livelihoods.'},
+  {path_key:'universities', audience_label:'Universities', inquiry_type_code:'university', path_copy:'Bring a student team, propose a project or offer research support.'},
+  {path_key:'businesses', audience_label:'Businesses', inquiry_type_code:'business', path_copy:'Share equipment, mentor a team or offer practical skills.'}
+];
+const withProfileDefaults = row => Object.fromEntries(Object.entries({...profileDefaults,...row}).map(([k,v]) => [k, (v == null || v === '') && k in profileDefaults ? profileDefaults[k] : v]));
+module.exports = { programs, icons, actions, placements, canonicalPillar, profileDefaults, partners, supportPaths, withProfileDefaults };

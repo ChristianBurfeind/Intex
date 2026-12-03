@@ -114,7 +114,8 @@ async function handleAdmin(req,res) {
     const writes = !['GET', 'HEAD'].includes(req.method);
     if (writes && (protectedApi || staffApi || contentApi || listingApi || reviewApi || route.startsWith('/api/auth/'))) {
       const origin = req.headers.origin;
-      if ((origin && origin !== 'http://' + req.headers.host) || req.headers['sec-fetch-site'] === 'cross-site') {
+      const expectedOrigin = req.cognitoEnabled ? req.cognitoOrigin : 'http://' + req.headers.host;
+      if ((origin && origin !== expectedOrigin) || req.headers['sec-fetch-site'] === 'cross-site') {
         return json(403, {error:'Request origin is not allowed.'});
       }
     }
