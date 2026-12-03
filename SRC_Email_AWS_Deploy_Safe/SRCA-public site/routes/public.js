@@ -7,6 +7,13 @@ const content = require("../lib/content");
 const forms = require("../lib/forms");
 const submissions = require("../lib/submissions");
 const email = require("../lib/email");
+const inquiryAi = require("../lib/inquiry-ai");
+function queueTriage(ref) {
+  if (db.postgres && inquiryAi.enabled()) {
+    setImmediate(() => inquiryAi.triage(ref).catch(error =>
+      console.error("Inquiry triage failed", error.code || error.status || "unknown")));
+  }
+}
 const router = express.Router();
 const serveFile = require("../lib/files");
 const notFound = (res) =>
@@ -218,6 +225,7 @@ router.post("/contact", forms.protect, async (req, res) => {
   }
   const created = await submissions.saveInquiry(v, req.submissionId);
   res.redirect(303, "/thank-you/inquiry");
+  if (created) queueTriage(req.submissionId);
   if (created) setImmediate(() => email.notifyInquiry(req.submissionId, v).catch(error =>
     console.error('Inquiry email processing failed', error.message)));
 });
@@ -240,6 +248,7 @@ router.post("/inquiry", forms.protect, async (req, res) => {
   if (errors.length) { res.status(422); return inquiry(req, res, v, errors); }
   const created = await submissions.saveInquiry(v, req.submissionId);
   res.redirect(303, "/thank-you/inquiry");
+  if (created) queueTriage(req.submissionId);
   if (created) setImmediate(() => email.notifyInquiry(req.submissionId, v).catch(error =>
     console.error('Inquiry email processing failed', error.message)));
 });
