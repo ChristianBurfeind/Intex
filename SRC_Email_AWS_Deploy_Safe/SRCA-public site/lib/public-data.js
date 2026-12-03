@@ -14,16 +14,18 @@ const assetPolicy = `lower(m.publication_status)='published'
   AND EXISTS (SELECT 1 FROM asset_consents c WHERE c.asset_ref=m.asset_ref)
   AND NOT EXISTS (SELECT 1 FROM asset_consents c WHERE c.asset_ref=m.asset_ref AND c.withdrawn_at IS NOT NULL)
   AND EXISTS (SELECT 1 FROM approved a WHERE a.entry_ref=m.entry_ref)`;
-async function workList() {
+async function workList(before) {
   return db.all(
     approved +
       `, totals AS (
     SELECT a.work_ref, count(*) AS entries, sum(p.people_served) AS people,
-      max(a.visit_date) AS as_of FROM approved a LEFT JOIN people_counts p ON p.entry_ref=a.entry_ref GROUP BY a.work_ref
+      max(a.visit_date) AS as_of FROM approved a LEFT JOIN people_counts p ON p.entry_ref=a.entry_ref
+    ${before ? "WHERE a.visit_date < ?" : ""} GROUP BY a.work_ref
   ), measurements AS (
     SELECT a.work_ref,b.employees,b.reporting_month,ROW_NUMBER() OVER
       (PARTITION BY a.work_ref ORDER BY b.reporting_month DESC,a.visit_date DESC,a.entry_ref DESC) AS position
     FROM approved a JOIN business_measurements b ON a.entry_ref=b.entry_ref
+    ${before ? "WHERE a.visit_date < ?" : ""}
   )
   SELECT w.*,p.name AS pillar_name, b.work_ref AS business_ref,b.operating_cost_note,
     t.entries,t.people,t.as_of,m.employees,m.reporting_month,
@@ -35,9 +37,10 @@ async function workList() {
   LEFT JOIN measurements m ON m.work_ref=w.work_ref AND m.position=1
   LEFT JOIN public_locations l ON l.work_ref=w.work_ref AND l.approved_at IS NOT NULL
   WHERE lower(w.status) IN ('published','active','completed') ORDER BY w.name`,
+    before ? [before, before] : [],
   );
 }
-async function assets(workRef) {
+async function assets(workRef, before) {
   return db.all(
     approved +
       ` SELECT m.asset_ref,m.asset_type,m.caption,m.alt_text,m.story_body,e.work_ref
@@ -46,8 +49,9 @@ async function assets(workRef) {
       assetPolicy +
       ` AND lower(w.status) IN ('published','active','completed')` +
       (workRef ? " AND w.work_ref=?" : "") +
+      (before ? " AND e.visit_date < ?" : "") +
       " ORDER BY e.visit_date DESC,m.asset_ref",
-    workRef ? [workRef] : [],
+    [...(workRef ? [workRef] : []), ...(before ? [before] : [])],
   );
 }
 async function photo(ref) {

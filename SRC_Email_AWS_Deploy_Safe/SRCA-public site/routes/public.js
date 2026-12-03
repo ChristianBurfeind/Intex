@@ -114,13 +114,30 @@ router.get("/our-work/:pillar", async (req, res) => {
   });
 });
 router.get("/impact-map", async (req, res) => {
-  const items = (await data.workList()).filter(
-    (w) => w.lat != null && w.lon != null,
-  );
-  const media = (await data.assets()).filter((a) =>
-    items.some((w) => w.work_ref === a.work_ref),
-  );
-  await page(res, "impact-map", "map", "Impact map", { items, media });
+  const lastYear = new Date().getUTCFullYear() - 1;
+  const requestedYear = Number(req.query.year);
+  const year = Number.isInteger(requestedYear) && requestedYear >= 1900 && requestedYear <= lastYear
+    ? requestedYear
+    : lastYear;
+  const before = `${year + 1}-01-01`;
+  const snapshot = req.query.view === "then" ? "then" : "now";
+  const [current, historical, assets] = await Promise.all([
+    data.workList(),
+    data.workList(before),
+    data.assets(null, snapshot === "then" ? before : undefined),
+  ]);
+  const mapped = (works) => works.filter((w) => w.lat != null && w.lon != null
+    && Number.isFinite(Number(w.lat)) && Number.isFinite(Number(w.lon)));
+  const now = mapped(current);
+  const then = mapped(historical);
+  const items = snapshot === "then" ? then : now;
+  const refs = new Set(items.map((w) => w.work_ref));
+  const media = assets.filter((asset) => refs.has(asset.work_ref));
+  await page(res, "impact-map", "map", "Impact map", {
+    items, media, snapshot, year, lastYear,
+    now: { locations: now.length, ...data.totals(now) },
+    then: { locations: then.length, ...data.totals(then) },
+  });
 });
 router.get("/businesses", async (req, res) =>
   page(res, "businesses", "businesses", "Our businesses", {
