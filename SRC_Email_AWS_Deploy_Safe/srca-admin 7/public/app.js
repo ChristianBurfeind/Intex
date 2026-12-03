@@ -36,6 +36,122 @@ if (inquiry) submit(inquiry, data=>api('/api/inquiry','POST',data), () => {
 
 if ($('#rows')) initCrm().catch(error=>$('#feedback').textContent=error.message);
 
+function mountInquiryAi(detail, contact) {
+  detail.insertAdjacentHTML('beforeend',`<section class="entry" aria-label="Inquiry assistance">
+    <h3>Inquiry assistance</h3>
+    <p data-ai-status role="status">Loading suggestions…</p>
+    <button type="button" data-ai-triage hidden>Generate triage</button>
+    <div data-ai-review></div>
+    <div data-ai-reply hidden>
+      <button type="button" data-ai-draft>Generate draft reply</button>
+      <label>Reply to <span data-ai-recipient></span><textarea data-ai-text rows="7" maxlength="4000"></textarea></label>
+      <button type="button" data-ai-send>Approve and send reply</button>
+    </div>
+  </section>`);
+  const find = selector => detail.querySelector(selector);
+  const endpoint = '/api/contacts/'+encodeURIComponent(contact.id)+'/ai';
+  const status = find('[data-ai-status]');
+  const triage = find('[data-ai-triage]');
+  const review = find('[data-ai-review]');
+  const reply = find('[data-ai-reply]');
+  const draft = find('[data-ai-draft]');
+  const send = find('[data-ai-send]');
+  const text = find('[data-ai-text]');
+  find('[data-ai-recipient]').textContent = contact.email;
+  let choices;
+  let enabled;
+  let busy = false;
+  function show(record) {
+    triage.hidden = !enabled || Boolean(record);
+    reply.hidden = !record || Boolean(record.reply_state);
+    draft.disabled = !enabled;
+    review.replaceChildren();
+    if (!record) return;
+    const form = document.createElement('form');
+    const heading = document.createElement('p');
+    const suggestion = record.suggestion;
+    const label = (items, code) => items.find(item=>item.code===code)?.label || code || 'Unassigned';
+    heading.textContent = 'AI suggested: '+[
+      label(choices.types,suggestion.type),label(choices.pillars,suggestion.pillar),
+      suggestion.value+' value',suggestion.spam?'Flagged as spam':'No spam flag',
+      label(choices.staff,suggestion.owner)
+    ].join(' · ');
+    form.append(heading);
+    const selected = record.reviewed || suggestion;
+    const fields = [
+      ['Type','type',choices.types],['Pillar','pillar',choices.pillars],
+      ['Likely value','value',choices.values.map(code=>({code,label:code}))],
+      ['Spam','spam',[{code:'false',label:'No'},{code:'true',label:'Yes'}]],
+      ['Suggested owner','owner',[{code:'',label:'Unassigned'},...choices.staff]]
+    ];
+    for (const [title,key,items] of fields) {
+      const field = document.createElement('label');
+      const select = document.createElement('select');
+      select.name = key;
+      for (const item of items) {
+        select.add(new Option(item.label,item.code,false,String(selected[key] ?? '')===item.code));
+      }
+      field.append(title,select);
+      form.append(field);
+    }
+    const button = document.createElement('button');
+    button.textContent = 'Save triage review';
+    form.append(button);
+    form.onsubmit = event => {
+      event.preventDefault();
+      const decision = Object.fromEntries(new FormData(form));
+      decision.spam = decision.spam === 'true';
+      decision.owner ||= null;
+      perform(button,async () => {
+        const result = await api(endpoint+'/review','POST',decision);
+        show(result.record);
+        status.textContent = 'Triage review saved.';
+      });
+    };
+    review.append(form);
+    if (record.reply_state) {
+      status.textContent = record.reply_state === 'sent' ? 'Reply sent.' : 'Reply delivery needs verification.';
+    }
+  }
+  async function perform(button, action) {
+    if (busy) return;
+    busy = true;
+    button.disabled = true;
+    status.textContent = 'Working…';
+    try { await action(); }
+    catch (error) { status.textContent = error.message; }
+    finally { busy = false; button.disabled = false; }
+  }
+  triage.onclick = () => perform(triage,async () => {
+    const result = await api(endpoint+'/triage','POST',{});
+    status.textContent = 'Triage ready for review.';
+    show(result.record);
+  });
+  draft.onclick = () => {
+    if (text.value.trim() && !confirm('Replace the current reply text?')) return;
+    return perform(draft,async () => {
+      text.value = (await api(endpoint+'/draft','POST',{})).draft;
+      status.textContent = 'Draft generated. Review and edit before sending.';
+    });
+  };
+  send.onclick = () => {
+    if (!text.value.trim()) { status.textContent = 'Enter a reply first.'; return; }
+    if (!confirm('Send this reply to '+contact.email+'?')) return;
+    return perform(send,async () => {
+      const result = await api(endpoint+'/send','POST',{body:text.value,approved:true});
+      show(result.record);
+    });
+  };
+  api(endpoint).then(result => {
+    choices = result.choices;
+    enabled = result.enabled;
+    status.textContent = enabled
+      ? (result.record ? 'Review the suggested triage below.' : 'No AI triage is available for this inquiry yet.')
+      : 'AI generation is not configured.';
+    show(result.record);
+  }).catch(error => { status.textContent = error.message; });
+}
+
 async function initCrm() {
   let model = await api('/api/contacts');
   const editable = !model.readOnly && model.role !== 'viewer';
@@ -141,6 +257,7 @@ async function initCrm() {
       for (const form of detail.querySelectorAll('form')) {
         for (const field of form.elements) field.disabled = true;
       }
+      if (model.aiAccess) mountInquiryAi(detail, contact);
       return;
     }
     const update=data=>api('/api/contacts/'+contact.id,'PATCH',data);

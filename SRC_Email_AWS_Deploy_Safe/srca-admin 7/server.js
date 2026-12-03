@@ -11,6 +11,7 @@ const sharedCrm = process.env.DATABASE_URL || process.env.DB_HOST
   ? require('./aurora-inquiries') : null;
 const db = process.env.SRCA_DATA || path.join(__dirname, 'contacts.json');
 const content = require("./content").createContent(db + ".content.json");
+const inquiryAi = sharedCrm ? require('../SRCA-public site/lib/inquiry-ai') : null;
 const homeEditor = sharedCrm ? require('./aurora-home') : content;
 const fieldReview = sharedCrm ? require('./field-review') : null;
 const auth = production ? null : createAuth(process.env.SRCA_AUTH || db + '.staff.json');
@@ -117,6 +118,31 @@ async function handleAdmin(req,res) {
       const expectedOrigin = req.cognitoEnabled ? req.cognitoOrigin : 'http://' + req.headers.host;
       if ((origin && origin !== expectedOrigin) || req.headers['sec-fetch-site'] === 'cross-site') {
         return json(403, {error:'Request origin is not allowed.'});
+      }
+    }
+    const aiRoute = /^\/api\/contacts\/([^/]+)\/ai(?:\/(triage|review|draft|send))?$/.exec(route);
+    if (aiRoute) {
+      if (!session) return json(401,{error:'Staff sign-in required.'});
+      if (!inquiryAi || !canEdit(session) || !session.staffRef) return json(403,{error:'AI assistance requires a signed-in admin or editor on the shared database.'});
+      const ref = decodeURIComponent(aiRoute[1]);
+      const action = aiRoute[2];
+      try {
+        if (!action && req.method === 'GET') {
+          return json(200,{record:await inquiryAi.state(ref), choices:await inquiryAi.options(), enabled:inquiryAi.enabled()});
+        }
+        if (!action || req.method !== 'POST') return json(405,{error:'Method not supported.'});
+        const input = await body(req);
+        const current = currentSession();
+        if (!canEdit(current) || !current.staffRef) return json(403,{error:'Editor access required.'});
+        if (action === 'triage') await inquiryAi.triage(ref);
+        if (action === 'review') await inquiryAi.review(ref,input,current.staffRef);
+        if (action === 'draft') return json(200,{draft:await inquiryAi.draft(ref)});
+        if (action === 'send') await inquiryAi.send(ref,input,current.staffRef);
+        return json(200,{record:await inquiryAi.state(ref)});
+      } catch (error) {
+        if (error.status) return json(error.status,{error:error.message});
+        if (error.code === '42P01') return json(503,{error:'Apply the inquiry AI database migration first.'});
+        throw error;
       }
     }
     if (req.method === 'POST' && ['/api/auth/login','/api/auth/logout'].includes(route)) {
@@ -230,7 +256,7 @@ async function handleAdmin(req,res) {
         const entries = await sharedCrm.listInquiries();
         const values = key => [...new Set(entries.map(contact => contact[key]))].sort();
         return json(200, {contacts:entries, pillars:values('pillar'), statuses:values('status'),
-          owners:values('owner'), types:values('type'), role:session.role, readOnly:true});
+          owners:values('owner'), types:values('type'), role:session.role, readOnly:true, aiAccess:canEdit(session) && Boolean(session.staffRef)});
       }
       return json(200, {contacts: contacts.map(c => ({...c, overdue:overdue(c)})), pillars,statuses,owners,types,role:session.role});
     }
