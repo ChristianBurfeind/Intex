@@ -93,7 +93,7 @@ async function assets(workRef, before) {
 // Resolve a public media reference under the same consent and publication conditions.
 async function photo(ref) {
     const rows = await db.all(approved +
-        ` SELECT m.storage_key FROM media_assets m JOIN field_entries e ON e.entry_ref=m.entry_ref
+        ` SELECT m.storage_key, e.client_submission_uuid FROM media_assets m JOIN field_entries e ON e.entry_ref=m.entry_ref
     JOIN work_items w ON w.work_ref=e.work_ref WHERE m.asset_ref=? AND lower(m.asset_type)='photo'
     AND lower(w.status) IN ('published','active','completed') AND ` +
         assetPolicy, [ref]);

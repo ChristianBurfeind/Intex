@@ -415,4 +415,4 @@ function pgAdapter(pool) {
         }
     };
 }
-module.exports = { createService, pgAdapter, corrected, validate, photoKey, visible, uuid };
+module.exports = { createService, pgAdapter, corrected, validate, photoKey, readPhoto, visible, uuid };
