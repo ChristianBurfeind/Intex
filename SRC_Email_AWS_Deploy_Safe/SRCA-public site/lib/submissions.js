@@ -87,7 +87,7 @@ function parseInquiry(b, options) {
 }
 async function saveInquiry(v, ref) {
   return db.transaction(async (tx) => {
-    if (!(await db.claimSubmission(tx, ref))) return;
+    if (!(await db.claimSubmission(tx, ref))) return false;
     await savePerson(tx, v);
     const org = v.org
       ? "org-" +
@@ -147,6 +147,7 @@ async function saveInquiry(v, ref) {
         "queued",
       ],
     );
+    return true;
   });
 }
 function parseApplication(b) {

@@ -6,6 +6,7 @@ const data = require("../lib/public-data");
 const content = require("../lib/content");
 const forms = require("../lib/forms");
 const submissions = require("../lib/submissions");
+const email = require("../lib/email");
 const router = express.Router();
 const serveFile = require("../lib/files");
 const notFound = (res) =>
@@ -35,7 +36,7 @@ router.use((req, res, next) => {
     safeLink,
     date: (v) =>
       v
-        ? new Intl.DateTimeFormat("en-GB", {
+        ? new Intl.DateTimeFormat("en-US", {
             day: "numeric",
             month: "short",
             year: "numeric",
@@ -43,7 +44,7 @@ router.use((req, res, next) => {
           }).format(new Date(v))
         : "Not reported",
     href: encodeURIComponent,
-    number: (v) => (v == null ? "—" : Number(v).toLocaleString("en-GB")),
+    number: (v) => (v == null ? "—" : Number(v).toLocaleString("en-US")),
     slot: (key) => {
       const p = content.placements[key];
       return p &&
@@ -215,8 +216,10 @@ router.post("/contact", forms.protect, async (req, res) => {
     res.status(422);
     return contact(req, res, v, errors);
   }
-  await submissions.saveInquiry(v, req.submissionId);
+  const created = await submissions.saveInquiry(v, req.submissionId);
   res.redirect(303, "/thank-you/inquiry");
+  if (created) setImmediate(() => email.notifyInquiry(req.submissionId, v).catch(error =>
+    console.error('Inquiry email processing failed', error.message)));
 });
 async function inquiry(req, res, v = {}, errors = []) {
   await page(res, "inquiry", "inquiry", "Send an Inquiry", {
@@ -235,8 +238,10 @@ router.post("/inquiry", forms.protect, async (req, res) => {
   const { v, errors } = submissions.parseInquiry(req.body, await data.lists());
   if (!allowedSources.includes(v.source)) v.source = "/contact";
   if (errors.length) { res.status(422); return inquiry(req, res, v, errors); }
-  await submissions.saveInquiry(v, req.submissionId);
+  const created = await submissions.saveInquiry(v, req.submissionId);
   res.redirect(303, "/thank-you/inquiry");
+  if (created) setImmediate(() => email.notifyInquiry(req.submissionId, v).catch(error =>
+    console.error('Inquiry email processing failed', error.message)));
 });
 router.get("/university-projects", async (req, res) =>
   page(

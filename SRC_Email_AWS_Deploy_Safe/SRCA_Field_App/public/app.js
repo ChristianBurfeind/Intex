@@ -77,10 +77,14 @@ async function show(p){if(!user||user.offlineUntil<Date.now())return login();pag
     <div class="entry-choices">
       <button class="project entry-choice" data-kind="Project">Enter project report</button>
       <button class="project entry-choice" data-kind="Business">Enter business report</button>
-    </div>`;
+    </div>
+    <h2>Projects</h2>
+    <div class="work-list">${projects.filter(item=>item.type==='Project').map(item=>`<button class="project" data-work="${esc(item.id)}" data-kind="Project">${esc(item.name)} →</button>`).join('') || '<p>No projects available. Connect to refresh the list.</p>'}</div>
+    <h2>Businesses</h2>
+    <div class="work-list">${projects.filter(item=>item.type==='Business').map(item=>`<button class="project" data-work="${esc(item.id)}" data-kind="Business">${esc(item.name)} →</button>`).join('') || '<p>No businesses available. Connect to refresh the list.</p>'}</div>`;
   main.querySelectorAll('[data-kind]').forEach(button=>{
     button.disabled=pending.length>=10;
-    button.onclick=()=>record(button.dataset.kind);
+    button.onclick=()=>record(button.dataset.kind,button.dataset.work);
   });
 }else if(p==='records'||p==='sync'){main.innerHTML=warning+`<h1>${p==='sync'?'Sync center':'My records'}</h1><p>${pending.length} of 10 queue spaces used.</p><button id="sync" class="wide gold">Sync now</button><p id="syncmsg" role="status"></p>`+rows.slice().reverse().map(r=>`<article><strong>${esc(r.payload.projectName)}</strong><p>${esc(r.payload.date)} · ${r.payload.people} people served</p><span class="tag">${esc(recordLabel(r))}</span>${r.status==='conflict'?`<button class="wide secondary" data-conflict="${r.id}">Compare versions</button>`:''}</article>`).join('');document.querySelector('#sync').onclick=()=>sync(true);main.querySelectorAll('[data-conflict]').forEach(b=>b.onclick=()=>compare(rows.find(r=>r.id===b.dataset.conflict)));}else{main.innerHTML=warning+`<div class="settings">
   <h1>Settings</h1>
@@ -97,16 +101,14 @@ async function show(p){if(!user||user.offlineUntil<Date.now())return login();pag
     <p id="msg" role="status"></p>
   </section>
 </div>`;document.querySelector('#renew').onclick=login;document.querySelector('#signout').onclick=signOut;document.querySelector('#recover').onclick=recovery;document.querySelector('#persist').onclick=async()=>document.querySelector('#msg').textContent=await navigator.storage?.persist?.()?'Durable storage granted':'Storage protection not granted';}}
-function record(kind) {
+function record(kind, selectedId) {
  const choices = projects.filter(item => item.type === kind);
  const label = kind === 'Business' ? 'business' : 'project';
- let project = choices.length === 1 ? choices[0] : null;
- const picker = choices.length > 1
-   ? `<label>Choose a ${label}<select name="workItem" required>
+ let project = null;
+ const picker = `<label>Choose a ${label}<select name="workItem" required>
        <option value="">Select a ${label}</option>
-       ${choices.map(item => `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('')}
-     </select></label>`
-   : '';
+       ${choices.map(item => `<option value="${esc(item.id)}" ${item.id===selectedId?'selected':''}>${esc(item.name)}</option>`).join('')}
+     </select></label>`;
  if (!choices.length) {
    main.innerHTML = `<h1>Enter ${label} report</h1><p>No matching entries are available in your saved list.</p>
      <button id="work-back" class="secondary">Back</button>`;
@@ -114,7 +116,7 @@ function record(kind) {
    return;
  }
  page='record';gps=null;photos=[];main.innerHTML=`<button id="back" class="secondary">← Projects</button><h1>Enter ${label} report</h1><form id="entry">${picker}<label>Visit date<input name="date" type="date" required value="${new Date().toLocaleDateString('en-CA')}"></label><label>Entry type<select name="type">${(kind==='Business'?['Business report','Business Activity']:['Project visit','Business report']).map(x=>`<option>${x}</option>`).join('')}</select></label>${kind!=='Business'?'<label>Number of SR&amp;C staff / field workers present<input name="fieldWorkers" type="number" min="0" max="2147483647" step="1" required placeholder="Enter number"></label>':''}<div id="reportFields"></div><fieldset id="metrics"><legend>Business metrics</legend><label>People served<input name="people" type="number" min="0" step="1" value="0" required></label><div class="grid"><label>Employees<input name="employees" type="number" min="0" step="1" value="0" required></label><label>Hours worked<input name="hours" type="number" min="0" step="0.01" value="0" required></label></div><label>Monthly revenue (SBD)<input name="revenue" type="number" min="0" step="0.01" value="0" required></label><label>Reporting month<input name="month" type="month" required></label></fieldset><fieldset><legend>Location (required)</legend><p>Are you on site now?</p><button type="button" id="loc">Yes — capture GPS</button> <button type="button" class="secondary" id="later">Not yet</button><p id="gps" role="status">Capture your location before leaving the site.</p></fieldset><fieldset><legend>Photos and consent (optional)</legend><p class="muted">Up to 5 photos. Each needs its own consent record.</p><label>Take a photo<input id="camera" type="file" accept="image/*" capture="environment"></label><label>Choose a photo<input id="files" type="file" accept="image/*"></label><div id="photos"></div></fieldset><label>Visit note<textarea name="note" maxlength="500" rows="3" placeholder="Short summary (500 characters max)"></textarea></label><button id="save" class="wide gold">Save record on this phone</button><p id="err" role="alert" class="error"></p></form>`;const details=setupReportFields();document.querySelector('#back').onclick=()=>{if(confirm('Discard this unsaved visit?'))show('home')};document.querySelector('#loc').onclick=()=>{document.querySelector('#gps').textContent='Getting location…';navigator.geolocation.getCurrentPosition(p=>{gps={latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy,capturedAt:new Date().toISOString()};document.querySelector('#gps').textContent=`Location captured (${Math.round(gps.accuracy)} m accuracy)`},e=>document.querySelector('#gps').textContent=e.message,{enableHighAccuracy:true,timeout:30000,maximumAge:0})};document.querySelector('#later').onclick=()=>document.querySelector('#gps').textContent='Capture GPS when you arrive, before saving.';for(const id of ['camera','files'])document.querySelector('#'+id).onchange=async e=>{const f=e.target.files[0];if(!f)return;if(photos.length>=5)return alert('Maximum 5 photos');try{photos.push({data:await compress(f),consent:'',confirmed:false});renderPhotos()}catch(e){alert(e.message)}e.target.value=''};document.querySelector('#entry').onsubmit=async e=>{e.preventDefault();const err=document.querySelector('#err'),btn=document.querySelector('#save');btn.disabled=true;try{if(!gps)throw Error('Capture GPS before saving.');if(photos.some(p=>!p.consent.trim()||!p.confirmed))throw Error('Record consent for every photo.');if((await all()).filter(r=>r.status!=='sent').length>=10)throw Error('Queue full. Sync before adding another record.');const {workItem,...f}=Object.fromEntries(new FormData(e.target));
-project=choices.length === 1 ? choices[0] : choices.find(item=>item.id===workItem);
+project=choices.find(item=>item.id===workItem);
 if(!project)throw Error('Choose a '+label+' before saving.');
 const id=crypto.randomUUID(),payload={...f,id,savedAt:new Date().toISOString(),project:project.id,projectName:project.name,pillar:project.pillar,gps,photos:photos.map(p=>({...p,consentAt:new Date().toISOString()}))};for(const k of ['people','employees','hours','revenue'])payload[k]=Number(f[k]||0);if(f.type==='Project visit'){Object.assign(payload,details());if(!ReportFields.validate(payload.category,payload.details))throw Error('Complete the project report fields.');payload.people=payload.details.people??0;}if(kind!=='Business'){payload.fieldWorkers=Number(f.fieldWorkers);if(!Number.isSafeInteger(payload.fieldWorkers)||payload.fieldWorkers<0||payload.fieldWorkers>2147483647)throw Error('Enter a valid field worker count.');}payload.reportVersion=ReportFields.currentVersion;await store('records','put',{id,owner:user.email,staffRef:user.staffRef,payload,status:'waiting to sync'});await show('records');sync()}catch(e){err.textContent=e.message;btn.disabled=false}}}
 async function compress(file){const img=await createImageBitmap(file),c=document.createElement('canvas'),scale=Math.min(1,1280/Math.max(img.width,img.height));c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close();let q=.8,data=c.toDataURL('image/jpeg',q);while(data.length>500000&&q>.2){q-=.1;data=c.toDataURL('image/jpeg',q)}if(data.length>600000)throw Error('Photo too large after compression');return data}

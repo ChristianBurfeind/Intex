@@ -969,3 +969,7 @@ footer {
 @media(max-width:650px){.contact-detail-grid{grid-template-columns:1fr;gap:1.5rem;}}
 .project-map-marker { background: #176554; border: 2px solid white; border-radius: 50%; box-shadow: 0 0 0 1px #153d38; }
 .leaflet-map.leaflet-container { background: #dceef0; }
+
+/* Separate the general inquiry action from the audience cards. */
+.general-inquiry-action { margin: 2rem 0 0.85rem; }
+.general-inquiry-action .button { display: inline-flex; align-items: center; min-height: 3rem; }

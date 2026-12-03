@@ -1,4 +1,4 @@
-const CACHE = 'src-field-v15:' + self.registration.scope;
+const CACHE = 'src-field-v16:' + self.registration.scope;
 const assets = ['/', '/index.html', '/app.js', '/report-fields.js', '/style.css',
   '/logo.svg', '/full.svg', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
