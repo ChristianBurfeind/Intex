@@ -163,11 +163,23 @@ router.get("/documents/:ref", async (req, res) => {
         return notFound(res);
     return serveFile(res, "documents", doc.file_key, /^[\w ./-]+\.pdf$/i, notFound);
 });
+const { photoKey, readPhoto } = require("../../SRCA_Field_App/report-revisions");
+
 // Check current publication eligibility before retrieving media.
 router.get("/media/:ref", async (req, res) => {
     const photo = await data.photo(req.params.ref);
     if (!photo)
         return notFound(res);
+    if (process.env.S3_BUCKET && photoKey(photo.storage_key, photo.client_submission_uuid)) {
+        try {
+            const bytes = await readPhoto(photo.storage_key, photo.client_submission_uuid);
+            return res.set("Cache-Control", "private, no-store").type("jpeg").send(bytes);
+        } catch (error) {
+            if (error.name === "NoSuchKey" || error.$metadata?.httpStatusCode === 404)
+                return notFound(res);
+            throw error;
+        }
+    }
     return serveFile(res, "media", photo.storage_key, /^[\w ./-]+\.(webp|png|jpe?g)$/i, notFound);
 });
 router.get("/get-involved", async (req, res) => page(res, "get-involved", "involved", "Get involved", {
