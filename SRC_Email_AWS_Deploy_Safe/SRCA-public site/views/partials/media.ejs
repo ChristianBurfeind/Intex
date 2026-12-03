@@ -1,4 +1,8 @@
-<% if(media.length){ %><div class="cards"><% for(const a of media){ %><% if(a.asset_type.toLowerCase()==='photo'){ %><figure><img loading="lazy" src="/media/<%= href(a.asset_ref) %>" alt="<%= a.alt_text||a.caption||'Project photo' %>"><% if(a.caption){ %><figcaption><%= a.caption %></figcaption><% } %></figure><% }else if(a.asset_type.toLowerCase()==='story'){ %><article class="box">
-    <h3><%= a.caption||'From the field' %></h3>
-    <p class="prose"><%= a.story_body %></p>
-  </article><% } %><% } %></div><% }else{ %><p class="notice">Photos and stories will appear here as families give permission to share them.</p><% } %>
+<%# Render the media page or partial with the supplied view data.
+%><% if(media.length){ %><div class="cards"><% for(const a of media){ %><% if(a.asset_type.toLowerCase()==='photo'){ %><figure><img
+    loading="lazy"
+    src="/media/<%= href(a.asset_ref) %>"
+    alt="<%= a.alt_text||a.caption||'Project photo' %>"><% if(a.caption){ %><figcaption><%= a.caption %></figcaption><% } %></figure><% }else if(a.asset_type.toLowerCase()==='story'){ %><article class="box">
+        <h3><%= a.caption||'From the field' %></h3>
+        <p class="prose"><%= a.story_body %></p>
+    </article><% } %><% } %></div><% }else{ %><p class="notice">Photos and stories will appear here as families give permission to share them.</p><% } %>

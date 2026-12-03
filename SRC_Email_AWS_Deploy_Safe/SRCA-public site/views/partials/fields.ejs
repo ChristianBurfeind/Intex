@@ -1,5 +1,37 @@
-<div class="field-pair"><label>First Name <span class="required" aria-hidden="true">*</span><input required maxlength="100" autocomplete="given-name" name="first" value="<%= v.first||'' %>"></label><label>Last Name <span class="required" aria-hidden="true">*</span><input required maxlength="100" autocomplete="family-name" name="last" value="<%= v.last||'' %>"></label></div>
-<label>Email <span class="required" aria-hidden="true">*</span><input type="email" required maxlength="254" autocomplete="email" name="email" value="<%= v.email||'' %>"></label>
-<div class="field-pair"><label>Country <span class="required" aria-hidden="true">*</span><select required autocomplete="country-name" name="country">
+<%# Reusable inquiry and application contact fields; preserve submitted values after validation errors.
+%><div class="field-pair"><label>First Name <span
+    class="required"
+    aria-hidden="true">*</span><input
+    required
+    maxlength="100"
+    autocomplete="given-name"
+    name="first"
+    value="<%= v.first||'' %>"></label><label>Last Name <span
+    class="required"
+    aria-hidden="true">*</span><input
+    required
+    maxlength="100"
+    autocomplete="family-name"
+    name="last"
+    value="<%= v.last||'' %>"></label></div>
+<label>Email <span
+    class="required"
+    aria-hidden="true">*</span><input
+    type="email"
+    required
+    maxlength="254"
+    autocomplete="email"
+    name="email"
+    value="<%= v.email||'' %>"></label>
+<div class="field-pair"><label>Country <span
+    class="required"
+    aria-hidden="true">*</span><select
+    required
+    autocomplete="country-name"
+    name="country">
       <option value="">Choose country</option><% for(const c of countries){ %><option <%= v.country===c?'selected':'' %>><%= c %></option><% } %>
-    </select></label><label>State or province (if applicable)<input autocomplete="address-level1" maxlength="120" name="state" value="<%= v.state||'' %>"></label></div>
+    </select></label><label>State or province (if applicable)<input
+        autocomplete="address-level1"
+        maxlength="120"
+        name="state"
+        value="<%= v.state||'' %>"></label></div>

@@ -1,3 +1,4 @@
+-- Field reporting schema or development data. Existing statements and values are preserved.
 -- Additive migration; run once using a schema owner, not the runtime account.
 CREATE TABLE IF NOT EXISTS srca.field_app_sessions (
  token_hash text PRIMARY KEY,

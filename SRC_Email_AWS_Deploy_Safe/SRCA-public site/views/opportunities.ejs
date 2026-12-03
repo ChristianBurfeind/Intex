@@ -1,10 +1,13 @@
-<%- include('partials/header') %><%- include('partials/intro',{section:'University projects',lead:'Student teams can apply to help solve a problem identified by SRCA.'}) %><div class="wrap sections">
+<%# Render the opportunities page or partial with the supplied view data.
+%><%- include('partials/header') %><%- include('partials/intro',{section:'University projects',lead:'Student teams can apply to help solve a problem identified by SRCA.'}) %><div class="wrap sections">
   <section>
     <h2>Open opportunities</h2><% if(!items.length){ %><div class="notice">There are no open calls for applications right now. <a href="/contact?type=university&from=/university-projects">Propose a university partnership</a>.</div><% }else{ %><div class="cards"><% for(const o of items){ %><article class="box">
         <p class="eyebrow"><%= o.pillar_name %></p>
         <h3><%= o.title %></h3>
         <p><%= o.description %></p>
-        <p>Apply by <%= date(o.deadline) %> (UTC)</p><a class="textlink" href="/university-projects/<%= href(o.opportunity_ref) %>">Details and application →</a>
+        <p>Apply by <%= date(o.deadline) %> (UTC)</p><a
+            class="textlink"
+            href="/university-projects/<%= href(o.opportunity_ref) %>">Details and application →</a>
       </article><% } %></div><% } %>
   </section>
   <section>

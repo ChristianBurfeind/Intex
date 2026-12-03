@@ -1,24 +1,75 @@
-<%- include('partials/header') %>
+<%# Public inquiry form with server-rendered options and validation feedback.
+%><%- include('partials/header') %>
 <%- include('partials/intro',{section:'Send an Inquiry',lead:'Tell SRCA how we can help or what information you would like to request.'}) %>
 <div class="wrap inquiry-page">
   <form class="form" action="/inquiry" method="post">
-    <h2>Send an Inquiry</h2><p class="fine">Fields marked <span class="required" aria-hidden="true">*</span> are required.</p><%- include('partials/errors') %><%- include('partials/token') %><input type="hidden" name="source" value="<%= v.source||'/contact' %>">
-    <label>Inquiry Type <span class="required" aria-hidden="true">*</span><select name="type" required id="inquiry-type">
-        <option value="">Choose a type</option><% for(const t of types){ %><option value="<%= t.inquiry_type_code %>" <%= v.type===t.inquiry_type_code?'selected':'' %>><%= t.label %></option><% } %>
+    <h2>Send an Inquiry</h2><p class="fine">Fields marked <span
+        class="required"
+        aria-hidden="true">*</span> are required.</p><%- include('partials/errors') %><%- include('partials/token') %><input
+        type="hidden"
+        name="source"
+        value="<%= v.source||'/contact' %>">
+    <label>Inquiry Type <span
+        class="required"
+        aria-hidden="true">*</span><select
+        name="type"
+        required
+        id="inquiry-type">
+        <option value="">Choose a type</option><% for(const t of types){ %><option
+            value="<%= t.inquiry_type_code %>"
+            <%= v.type===t.inquiry_type_code?'selected':'' %>><%= t.label %></option><% } %>
       </select></label>
-    <%- include('partials/fields') %><label>Phone (optional)<input name="phone" type="tel" autocomplete="tel" maxlength="45" value="<%= v.phone||'' %>"></label>
-    <div class="field-pair"><label>Organization (if applicable)<input name="org" maxlength="200" autocomplete="organization" value="<%= v.org||'' %>"></label><label>Your role (if applicable)<input name="role" maxlength="200" value="<%= v.role||'' %>"></label></div>
-    <div data-types="university" class="field-pair"><label>University (university inquiries)<input name="university" maxlength="200" value="<%= v.university||'' %>"></label><label>Program<input name="program" maxlength="200" value="<%= v.program||'' %>"></label></div>
+    <%- include('partials/fields') %><label>Phone (optional)<input
+        name="phone"
+        type="tel"
+        autocomplete="tel"
+        maxlength="45"
+        value="<%= v.phone||'' %>"></label>
+    <div class="field-pair"><label>Organization (if applicable)<input
+        name="org"
+        maxlength="200"
+        autocomplete="organization"
+        value="<%= v.org||'' %>"></label><label>Your role (if applicable)<input
+        name="role"
+        maxlength="200"
+        value="<%= v.role||'' %>"></label></div>
+    <div
+        data-types="university"
+        class="field-pair"><label>University (university inquiries)<input
+        name="university"
+        maxlength="200"
+        value="<%= v.university||'' %>"></label><label>Program<input
+        name="program"
+        maxlength="200"
+        value="<%= v.program||'' %>"></label></div>
     <label data-types="donor,funder">Giving range in USD (donors and funders)<select name="range">
         <option value="">Choose a range</option><% for(const item of ranges){ %><option <%= v.range===item?'selected':'' %>><%= item %></option><% } %>
       </select></label>
     <fieldset>
-      <legend>Areas of Interest <span class="required" aria-hidden="true">*</span></legend><p class="field-help">Choose at least one. Use Tab to reach each checkbox and Space to select.</p><% for(const p of pillars){ %><label class="check"><input type="checkbox" name="pillars" value="<%= p.pillar_code %>" <%= (v.pillars||[]).includes(p.pillar_code)?'checked':'' %>><%= p.name %></label><% } %>
+      <legend>Areas of Interest <span
+          class="required"
+          aria-hidden="true">*</span></legend><p class="field-help">Choose at least one. Use Tab to reach each checkbox and Space to select.</p><% for(const p of pillars){ %><label class="check"><input
+          type="checkbox"
+          name="pillars"
+          value="<%= p.pillar_code %>"
+          <%= (v.pillars||[]).includes(p.pillar_code)?'checked':'' %>><%= p.name %></label><% } %>
     </fieldset>
     <fieldset>
-      <legend>Type of Support <span class="required" aria-hidden="true">*</span></legend><p class="field-help">Choose at least one.</p><% for(const s of support){ %><label class="check"><input type="checkbox" name="support" value="<%= s.support_type_code %>" <%= (v.support||[]).includes(s.support_type_code)?'checked':'' %>><%= s.label %></label><% } %>
+      <legend>Type of Support <span
+          class="required"
+          aria-hidden="true">*</span></legend><p class="field-help">Choose at least one.</p><% for(const s of support){ %><label class="check"><input
+          type="checkbox"
+          name="support"
+          value="<%= s.support_type_code %>"
+          <%= (v.support||[]).includes(s.support_type_code)?'checked':'' %>><%= s.label %></label><% } %>
     </fieldset>
-    <label>Your Message <span class="required" aria-hidden="true">*</span><textarea name="message" required rows="5" maxlength="4000"><%= v.message||'' %></textarea></label><label class="check"><input type="checkbox" name="news" value="yes" <%= v.news?'checked':'' %>>Send me newsletter updates (optional).</label>
+    <label>Your Message <span
+        class="required"
+        aria-hidden="true">*</span><textarea name="message" required rows="5" maxlength="4000"><%= v.message||'' %></textarea></label><label class="check"><input
+        type="checkbox"
+        name="news"
+        value="yes"
+        <%= v.news?'checked':'' %>>Send me newsletter updates (optional).</label>
     <p class="fine"><a href="/privacy">How SRCA uses your information</a></p><button class="button dark">Send inquiry →</button>
   </form>
 </div>

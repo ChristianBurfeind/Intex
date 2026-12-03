@@ -1,11 +1,15 @@
-<%- include('partials/header') %>
+<%# Render the contact page or partial with the supplied view data.
+%><%- include('partials/header') %>
 <%- include('partials/intro',{section:'Contact',lead:'Contact the association’s office in Honiara.'}) %>
 <section class="wrap contact-information" aria-labelledby="contact-office-heading">
   <div class="contact-info-card">
     <p class="eyebrow">Solomon Islands</p>
     <h2 id="contact-office-heading">Honiara Office</h2>
     <div class="contact-detail-grid">
-      <div class="contact-detail"><h3>Visit or Write</h3><address>Unit F, Ace Compound<br>Kukum Highway, Honiara<br>PO Box 739</address></div>
+      <div class="contact-detail"><h3>Visit or Write</h3><address>Unit F, Ace Compound<br>Kukum Highway, Honiara<br>PO Box 739</address>
+        <h3>Business Hours</h3>
+        <%- include('partials/office-hours') %>
+      </div>
       <div class="contact-detail"><h3>Email</h3><p><a href="mailto:solomonriseandcare@gmail.com">solomonriseandcare@gmail.com</a></p><h3>Call</h3><p><a href="tel:+6777150132">+677 715 0132</a><br><a href="tel:+6777566868">+677 756 6868</a></p></div>
     </div>
   </div>

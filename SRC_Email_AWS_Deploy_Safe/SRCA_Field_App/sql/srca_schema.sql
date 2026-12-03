@@ -1,3 +1,4 @@
+-- Field reporting schema or development data. Existing statements and values are preserved.
 -- SRCA initial migration. Connect to the srca database as the setup owner.
 -- Application objects live in the srca schema. Configure the app search path or qualify names.
 -- Run once on a fresh environment. A failed migration rolls back.

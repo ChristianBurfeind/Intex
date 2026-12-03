@@ -1,4 +1,5 @@
-<%- include('partials/header') %><%- include('partials/intro',{section:'Impact Map',lead:'See how SRCA’s reported work across the Solomon Islands has grown over time.'}) %>
+<%# Map controls and safely serialized published location data.
+%><%- include('partials/header') %><%- include('partials/intro',{section:'Impact Map',lead:'See how SRCA’s reported work across the Solomon Islands has grown over time.'}) %>
 <div class="wrap sections">
   <section aria-labelledby="progress-title">
     <h2 id="progress-title">Then and Now</h2>
@@ -16,14 +17,21 @@
     </dl>
     <p>Both views use currently published locations. The earlier view includes only work with an approved visit by the end of the baseline year.</p>
     <nav class="buttons" aria-label="Map snapshot">
-      <a class="button <%= snapshot === 'then' ? 'dark' : '' %>" href="/impact-map?year=<%= year %>&amp;view=then"<% if(snapshot === 'then'){ %> aria-current="page"<% } %>>Show Then</a>
-      <a class="button <%= snapshot === 'now' ? 'dark' : '' %>" href="/impact-map?year=<%= year %>&amp;view=now"<% if(snapshot === 'now'){ %> aria-current="page"<% } %>>Show Now</a>
+      <a
+          class="button <%= snapshot === 'then' ? 'dark' : '' %>"
+          href="/impact-map?year=<%= year %>&amp;view=then"<% if(snapshot === 'then'){ %>
+          aria-current="page"<% } %>>Show Then</a>
+      <a
+          class="button <%= snapshot === 'now' ? 'dark' : '' %>"
+          href="/impact-map?year=<%= year %>&amp;view=now"<% if(snapshot === 'now'){ %>
+          aria-current="page"<% } %>>Show Now</a>
     </nav>
     <% if(!then.locations){ %><p class="notice">No currently published locations have approved visits through <%= year %>.</p><% } %>
   </section>
   <div class="mapbox fullmap"><%- include('partials/map') %></div>
   <section>
-    <h2>Project Locations</h2><%- include('partials/works',{empty:'There are no published project locations yet. Locations appear after staff approve a field report and a location for public use.'}) %>
+    <h2>Published Project and Business Locations</h2>
+    <p>The list below includes all published locations in the selected snapshot.</p><%- include('partials/works',{empty:'There are no published locations yet. Locations appear after staff approve a field report and a location for public use.'}) %>
   </section>
   <% if(items.length){ %><section>
     <h2>From these locations</h2><%- include('partials/media') %>

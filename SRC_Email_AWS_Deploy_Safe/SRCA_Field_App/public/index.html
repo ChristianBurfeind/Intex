@@ -1,1 +1,74 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#073d50"><link rel="manifest" href="./manifest.json"><link rel="apple-touch-icon" href="./icon-192.png"><link rel="stylesheet" href="./style.css"><title>SR&C Field App</title></head><body><header><img src="./logo.svg" alt="SR&C"><div>Solomon Rise & Care<small>FIELD REPORTER</small></div></header><div id="connection" role="status"></div><main id="main"></main><nav id="nav" hidden><button data-page="home">⌂<span>Projects</span></button><button data-page="records">▤<span>Records</span></button><button data-page="sync">↻<span>Sync</span></button><button data-page="settings">⚙<span>Settings</span></button></nav><script src="./report-fields.js" defer></script><script src="./app.js" defer></script></body></html>
+<!doctype html>
+<!-- Entry page and application shell; dynamic controls are populated by the accompanying JavaScript. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#073d50">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <link rel="stylesheet" href="./style.css">
+    <title>SR&amp;C Field App</title>
+</head>
+<body>
+    <header>
+        <img src="./logo.svg" alt="SR&amp;C">
+        <div>Solomon Rise &amp; Care<small>FIELD REPORTER</small></div>
+    </header>
+    <div id="connection" role="status"></div>
+    <main id="main"></main>
+    <nav id="nav" hidden>
+        <button data-page="home">⌂<span>Projects</span></button>
+        <button data-page="records">▤<span>Records</span></button>
+        <button data-page="sync">↻<span>Sync</span></button>
+        <button data-page="settings">⚙<span>Settings</span></button>
+    </nav>
+
+    <!-- Bundled with the app shell so staff can explain the policy even offline.
+         This draft must be approved by SRC before collecting real consent. -->
+    <dialog id="privacy-policy" aria-labelledby="privacy-title">
+        <h2 id="privacy-title">Privacy &amp; photo consent</h2>
+        <p class="policy-draft"><strong>Draft for client review — not an approved policy.</strong>
+            Version draft-2026-12-03. Do not rely on this wording for collecting real consent
+            until the association approves it.</p>
+        <h3>Why we collect information</h3>
+        <p>Solomon Rise &amp; Care Association proposes to use field reports to document work,
+            understand community needs, plan projects and account for its activities.</p>
+        <h3>What may be recorded</h3>
+        <p>Reports may include the visit date, project, activity and counts, location, notes,
+            photos and the names or identifying labels of people and consent givers.
+            We should collect only what is needed. Do not include unnecessary identifying
+            details, sensitive information or images that could put someone at risk.</p>
+        <h3>Photos and your choices</h3>
+        <p>Before taking or storing a photo of a person, explain why it is needed, how it may
+            be used and who may see it. Participation is voluntary; refusing a photo should
+            not affect access to assistance. For a minor, obtain permission from their parent
+            or legal guardian and respect the minor’s wishes. Do not use a photo if consent is
+            unclear, refused or cannot be obtained. If nobody is visible, the worker may record
+            that declaration instead of collecting personal consent.</p>
+        <h3>Storage and access</h3>
+        <p>Reports are initially saved on the field device and uploaded when a connection is
+            available. Authorized staff review reports and photos. Photos are stored privately
+            unless approved for publication. Reports may be used internally for planning and
+            reporting; approved information or images may appear in impact reports or on the
+            association’s website, including communications to supporters. Public sharing should
+            occur only after appropriate consent and review. The no-people declaration alone
+            does not authorize public sharing.</p>
+        <h3>Questions, corrections and withdrawal</h3>
+        <p>You may ask the association how information about you is used, request corrections,
+            or request that consent for future photo use be withdrawn. Contact the association
+            at <a href="mailto:solomonriseandcare@gmail.com">solomonriseandcare@gmail.com</a>
+            or its Honiara office. Public copies already distributed may not be fully retrievable.
+            The association must confirm its retention periods, withdrawal process and final
+            contact details before approving this policy.</p>
+        <form method="dialog">
+            <button class="wide">Close policy</button>
+        </form>
+    </dialog>
+
+    <script src="./report-fields.js" defer></script>
+    <script src="./photo-consent.js" defer></script>
+    <script src="./report-editor.js" defer></script>
+    <script src="./app.js" defer></script>
+</body>
+</html>

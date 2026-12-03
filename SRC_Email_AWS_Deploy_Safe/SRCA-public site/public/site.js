@@ -1,73 +1,147 @@
+// Initialize public browser interactions, conditional form fields and combined impact-map filters.
+// Show only the inquiry fields applicable to the selected inquiry type.
 const type = document.querySelector("#inquiry-type");
 if (type) {
-  function updateFields() {
-    document.querySelectorAll("[data-types]").forEach((group) => {
-      const visible = group.dataset.types.split(",").includes(type.value);
-      group.hidden = !visible;
-      group.querySelectorAll("input,select").forEach((field) => {
-        field.disabled = !visible;
-        field.required = visible && field.dataset.requiredWhenVisible === "true";
-      });
-    });
-  }
-  type.addEventListener("change", updateFields);
-  updateFields();
+    function updateFields() {
+        document.querySelectorAll("[data-types]").forEach((group) => {
+            const visible = group.dataset.types.split(",").includes(type.value);
+            group.hidden = !visible;
+            group.querySelectorAll("input,select").forEach((field) => {
+                field.disabled = !visible;
+                field.required = visible && field.dataset.requiredWhenVisible === "true";
+            });
+        });
+    }
+    type.addEventListener("change", updateFields);
+    updateFields();
 }
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape")
-    document.querySelectorAll("details[open]").forEach((menu) => {
-      menu.open = false;
-      menu.querySelector("summary")?.focus();
-    });
+    if (e.key === "Escape")
+        document.querySelectorAll("details[open]").forEach((menu) => {
+            menu.open = false;
+            menu.querySelector("summary")?.focus();
+        });
 });
 if ("serviceWorker" in navigator)
-  navigator.serviceWorker.register("/sw.js").catch(() => {});
-
-// Leaflet needs no API key. Markers come only from approved public coordinates.
-document.querySelectorAll('[data-project-map]').forEach((element) => {
-  if (!window.L) { element.textContent = 'The interactive map could not load. Please check your internet connection and reload the page.'; return; }
-  const payload = element.parentElement.querySelector('.map-project-data');
-  let projects = [];
-  try { projects = JSON.parse(payload?.textContent || '[]'); } catch (_) {}
-  const map = L.map(element, {scrollWheelZoom:true}).setView([-9.6, 160.1], 6);
-  const status=element.parentElement.querySelector('.map-status');
-  fetch('/assets/solomon-region.geojson').then(response => {
-    if (!response.ok) throw new Error('Map outlines unavailable');
-    return response.json();
-  }).then(outlines => {
-    L.geoJSON(outlines, {
-      interactive:false,
-      style:{color:'#47796b', weight:1.3, fillColor:'#c4d9aa', fillOpacity:1},
-      attribution:'Map outlines: <a href="https://www.naturalearthdata.com/">Natural Earth</a>'
-    }).addTo(map);
-  }).catch(() => {
-    if (status) status.textContent = 'The map background is unavailable. Project locations are listed on the Impact Map page.';
-  });
-  const markerIcon = L.divIcon({className:'project-map-marker', iconSize:[18,18], iconAnchor:[9,9]});
-  const bounds=[];
-  projects.forEach((project) => {
-    if (project.lat < -12.5 || project.lat > -4 || project.lon < 154 || project.lon > 171) return;
-    const marker=L.marker([project.lat,project.lon], {icon:markerIcon, title:project.name}).addTo(map);
-    const link=document.createElement('a'); link.href=project.url; link.textContent=project.name;
-    const wrapper=document.createElement('div'); wrapper.append(link);
-    if(project.location){const loc=document.createElement('p');loc.textContent=project.location;wrapper.append(loc);}
-    marker.bindPopup(wrapper); bounds.push([project.lat,project.lon]);
-  });
-  if(bounds.length) map.fitBounds(bounds,{padding:[35,35],maxZoom:8});
-  if(status) status.textContent=bounds.length ? `${bounds.length} published project location${bounds.length===1?'':'s'} on the map.` : 'Interactive map ready. No project locations have been approved for publication yet.';
-  // Recalculate after layout, fonts, and viewport changes; Leaflet needs actual dimensions.
-  requestAnimationFrame(() => map.invalidateSize(true));
-  window.addEventListener('load', () => map.invalidateSize(true), {once:true});
-  if ('ResizeObserver' in window) new ResizeObserver(() => map.invalidateSize(false)).observe(element);
-  window.addEventListener('resize', () => map.invalidateSize(false));
+    navigator.serviceWorker.register("/sw.js").catch(() => { });
+// Initialize each map independently. Filters affect markers, not public totals.
+document.querySelectorAll("[data-project-map]").forEach((element) => {
+    const container = element.parentElement;
+    const status = container.querySelector(".map-status");
+    const backgroundStatus = container.querySelector(".map-background-status");
+    if (!window.L) {
+        status.textContent = "The interactive map could not load. Please reload the page.";
+        return;
+    }
+    const payload = container.querySelector(".map-project-data");
+    let locations;
+    try {
+        locations = JSON.parse(payload.textContent);
+        if (!Array.isArray(locations))
+            throw new Error("Invalid map data");
+    }
+    catch (_) {
+        status.textContent = "Published map locations could not be loaded.";
+        return;
+    }
+    const center = [-9.6, 160.1];
+    const map = L.map(element, { scrollWheelZoom: true }).setView(center, 6);
+    // Keep the geographic background separate from the filtered marker layer.
+    fetch("/assets/solomon-region.geojson")
+        .then(response => {
+            if (!response.ok)
+                throw new Error("Map outlines unavailable");
+            return response.json();
+        })
+        .then(outlines => {
+            L.geoJSON(outlines, {
+                interactive: false,
+                style: {
+                    color: "#47796b",
+                    weight: 1.3,
+                    fillColor: "#c4d9aa",
+                    fillOpacity: 1,
+                },
+                attribution: 'Map outlines: <a href="https://www.naturalearthdata.com/">Natural Earth</a>',
+            }).addTo(map);
+        })
+        .catch(() => {
+            backgroundStatus.hidden = false;
+            backgroundStatus.textContent = "The map background is unavailable.";
+        });
+    const markerIcon = L.divIcon({
+        className: "project-map-marker",
+        iconSize: [18, 18],
+        iconAnchor: [9, 9],
+    });
+    const markers = L.layerGroup().addTo(map);
+    const typeFilter = container.querySelector("[data-map-type]");
+    const categoryFilter = container.querySelector("[data-map-category]");
+    // Combine both filters and retain the existing Solomon Islands bounds.
+    function renderMarkers() {
+        markers.clearLayers();
+        const bounds = [];
+        for (const location of locations) {
+            if (typeFilter.value !== "all" && location.type !== typeFilter.value) {
+                continue;
+            }
+            const categories = location.categories || [];
+            const category = categoryFilter.value;
+            if (category === "uncategorized" && categories.length)
+                continue;
+            if (category !== "all" && category !== "uncategorized" &&
+                !categories.includes(category))
+                continue;
+            if (location.lat < -12.5 || location.lat > -4 ||
+                location.lon < 154 || location.lon > 171)
+                continue;
+            const marker = L.marker([location.lat, location.lon], {
+                icon: markerIcon,
+                title: location.name,
+            }).addTo(markers);
+            // Build popups with text nodes, never untrusted HTML.
+            const link = document.createElement("a");
+            link.href = location.url;
+            link.textContent = location.name;
+            const wrapper = document.createElement("div");
+            wrapper.append(link);
+            if (location.location) {
+                const label = document.createElement("p");
+                label.textContent = location.location;
+                wrapper.append(label);
+            }
+            marker.bindPopup(wrapper);
+            bounds.push([location.lat, location.lon]);
+        }
+        if (bounds.length) {
+            map.fitBounds(bounds, { padding: [35, 35], maxZoom: 8 });
+        }
+        else {
+            map.setView(center, 6);
+        }
+        status.textContent = bounds.length
+            ? `${bounds.length} published location${bounds.length === 1 ? "" : "s"} on the map.`
+            : "No published locations match these filters.";
+    }
+    typeFilter.disabled = false;
+    categoryFilter.disabled = false;
+    typeFilter.addEventListener("change", renderMarkers);
+    categoryFilter.addEventListener("change", renderMarkers);
+    renderMarkers();
+    // Leaflet must recalculate its dimensions after layout and viewport changes.
+    requestAnimationFrame(() => map.invalidateSize(true));
+    window.addEventListener("load", () => map.invalidateSize(true), { once: true });
+    if ("ResizeObserver" in window) {
+        new ResizeObserver(() => map.invalidateSize(false)).observe(element);
+    }
+    window.addEventListener("resize", () => map.invalidateSize(false));
 });
-
 // Native checkboxes use Space; additionally support Enter for keyboard-only visitors.
 document.querySelectorAll('.form input[type="checkbox"]').forEach((checkbox) => {
-  checkbox.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && !event.repeat) {
-      event.preventDefault();
-      checkbox.click();
-    }
-  });
+    checkbox.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && !event.repeat) {
+            event.preventDefault();
+            checkbox.click();
+        }
+    });
 });

@@ -1,16 +1,23 @@
-<!doctype html>
+<%# Shared page head and accessible navigation; keep external script integrity attributes intact.
+%><!doctype html>
 <html lang="en">
 
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title><%= title %> · Solomon Rise &amp; Care Association</title>
-  <meta name="description" content="<%= cms.description || 'Education, basic needs and local livelihoods in the Solomon Islands.' %>">
+  <meta
+      name="description"
+      content="<%= cms.description || 'Education, basic needs and local livelihoods in the Solomon Islands.' %>">
   <meta name="theme-color" content="#083f40">
   <link rel="icon" href="/assets/mark.webp">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyo5FFS/g7xF5uU=" crossorigin="">
+  <link
+            rel="stylesheet"
+            href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+            integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyo5FFS/g7xF5uU="
+            crossorigin="">
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script defer src="/site.js"></script>
 </head>
@@ -18,17 +25,62 @@
 <body><a class="skip" href="#main">Skip to content</a>
   <header class="top">
     <div class="wrap navwrap">
-      <a class="brand" href="/" aria-label="Solomon Rise and Care Association home"><img src="/assets/mark.webp" alt="" width="61" height="44"><span>Solomon Rise &amp; Care<small>Association</small></span></a>
-      <nav class="nav" aria-label="Primary"><% for (const [url,name] of [['/','Home'],['/about','About'],['/our-work','Our Work'],['/impact-map','Impact Map']]) { %><a href="<%= url %>" <%- (url==='/'?pathName==='/':pathName.startsWith(url))?'aria-current="page"':'' %>><%= name %></a><% } %>
-        <details class="more">
-          <summary>Explore</summary>
-          <div class="navlist"><% for(const [url,name] of [['/businesses','Our Businesses'],['/accountability','Accountability'],['/university-projects','University Project Board'],['/contact','Contact']]){ %><a href="<%= url %>"><%= name %></a><% } %></div>
-        </details>
+      <a
+          class="brand"
+          href="/"
+          aria-label="Solomon Rise and Care Association home"><img
+          src="/assets/mark.webp"
+          alt=""
+          width="61"
+          height="44"><span>Solomon Rise &amp; Care<small>Association</small></span></a>
+      <%# Keep Contact prominent; Impact Map remains accessible in Explore. %>
+      <%
+          const primaryLinks = [
+              ['/', 'Home'], ['/about', 'About'],
+              ['/our-work', 'Our Work'], ['/contact', 'Contact']
+          ];
+          const exploreLinks = [
+              ['/businesses', 'Our Businesses'],
+              ['/accountability', 'Accountability'],
+              ['/university-projects', 'University Project Board'],
+              ['/impact-map', 'Impact Map']
+          ];
+          const mobileLinks = [
+              ...primaryLinks, ...exploreLinks,
+              ['/get-involved', 'Get Involved']
+          ];
+          const isCurrent = url => url === '/' ? pathName === '/' :
+              pathName === url || pathName.startsWith(url + '/');
+      %>
+      <nav class="nav" aria-label="Primary">
+          <% for (const [url, name] of primaryLinks) { %>
+              <a href="<%= url %>" <%- isCurrent(url) ? 'aria-current="page"' : '' %>>
+                  <%= name %>
+              </a>
+          <% } %>
+          <details class="more">
+              <summary>Explore</summary>
+              <div class="navlist">
+                  <% for (const [url, name] of exploreLinks) { %>
+                      <a href="<%= url %>" <%- isCurrent(url) ? 'aria-current="page"' : '' %>>
+                          <%= name %>
+                      </a>
+                  <% } %>
+              </div>
+          </details>
       </nav>
-      <a href="/get-involved" class="button gold head-cta">Get involved <span aria-hidden="true">→</span></a>
+      <a href="/get-involved" class="button gold head-cta">
+          Get involved <span aria-hidden="true">→</span>
+      </a>
       <details class="mobile-menu">
-        <summary aria-label="Site navigation">Menu</summary>
-        <div class="navlist"><% for(const [url,name] of [['/','Home'],['/about','About'],['/our-work','Our Work'],['/impact-map','Impact Map'],['/businesses','Our Businesses'],['/accountability','Accountability'],['/get-involved','Get Involved'],['/university-projects','University Project Board'],['/contact','Contact']]){ %><a href="<%= url %>"><%= name %></a><% } %></div>
+          <summary aria-label="Site navigation">Menu</summary>
+          <div class="navlist">
+              <% for (const [url, name] of mobileLinks) { %>
+                  <a href="<%= url %>" <%- isCurrent(url) ? 'aria-current="page"' : '' %>>
+                      <%= name %>
+                  </a>
+              <% } %>
+          </div>
       </details>
     </div>
   </header>

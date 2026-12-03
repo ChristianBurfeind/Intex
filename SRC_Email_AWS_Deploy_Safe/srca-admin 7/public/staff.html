@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Staff management workspace. -->
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -6,9 +7,16 @@
   <link rel="stylesheet" href="/style.css"><script defer src="/staff.js"></script>
 </head>
 <body>
-  <header class="top"><a href="/admin"><img src="/logo.png" alt="Solomon Rise &amp; Care Association"></a><a href="/admin">Back to admin portal</a></header>
+  <header class="top"><a href="/admin"><img
+      src="/logo.png"
+      alt="Solomon Rise &amp; Care Association"></a><a
+      class="back-link"
+      href="/admin">Back</a></header>
   <section class="banner"><div class="wrap"><p>SRCA ADMIN PORTAL</p><h1>Staff</h1></div></section>
-  <main class="lower">
+  <div class="layout">
+    <!-- STAFF_NAV -->
+    <main class="lower">
+      <!-- STAFF_MANAGEMENT -->
     <section class="card details"><h2>Staff accounts</h2>
       <div class="table-scroll"><table><thead><tr><th>Name</th><th>Role</th><th>Access</th></tr></thead><tbody id="staff-rows"></tbody></table></div>
     </section>
@@ -24,5 +32,6 @@
       <p id="staff-feedback" role="status"></p>
     </section>
   </main>
+  </div>
 </body>
 </html>
