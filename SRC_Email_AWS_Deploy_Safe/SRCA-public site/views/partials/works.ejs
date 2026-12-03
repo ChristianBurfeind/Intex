@@ -1,1 +1,3 @@
-<% if(items.length){ %><ul class="list"><% for(const w of items){ %><li><a href="/<%= w.business_ref?'businesses':'projects' %>/<%= href(w.work_ref) %>"><strong><%= w.name %></strong><span><%= w.location_label||w.pillar_name %> →</span></a></li><% } %></ul><% }else{ %><p class="notice"><%= empty %></p><% } %>
+<%# Render the works page or partial with the supplied view data.
+%><% if(items.length){ %><ul class="list"><% for(const w of items){ %><li><a href="/<%= w.business_ref?'businesses':'projects' %>/<%= href(w.work_ref) %>"><strong><%= w.name %></strong><span><%= w.location_label||w.pillar_name %> →</span></a>
+    </li><% } %></ul><% }else{ %><p class="notice"><%= empty %></p><% } %>

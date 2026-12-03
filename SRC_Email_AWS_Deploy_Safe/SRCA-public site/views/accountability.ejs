@@ -1,4 +1,5 @@
-<%- include('partials/header') %><%- include('partials/intro',{section:'Accountability',lead:'How SRCA funds its work, reviews spending and reports back to supporters.'}) %><div class="wrap sections">
+<%# Render the accountability page or partial with the supplied view data.
+%><%- include('partials/header') %><%- include('partials/intro',{section:'Accountability',lead:'How SRCA funds its work, reviews spending and reports back to supporters.'}) %><div class="wrap sections">
   <section class="split">
     <div>
       <h2>Where the money goes</h2>
@@ -7,11 +8,15 @@
     </div>
     <aside class="box">
       <h3>Financial information</h3>
-      <p>For spending totals or a breakdown by program, request the relevant reporting period from the Honiara office.</p><a class="textlink" href="/inquiry?from=/accountability">Request a report →</a>
+      <p>For spending totals or a breakdown by program, request the relevant reporting period from the Honiara office.</p><a
+          class="textlink"
+          href="/inquiry?from=/accountability">Request a report →</a>
     </aside>
   </section>
   <% for(const [name,key] of [['Annual reports','annual'],['Governance documents','governance'],['Other publications','other']]){const entries=docs.filter(d=>key==='other'?!['annual','governance'].includes(d.document_type):d.document_type===key);if(key==='other'&&!entries.length)continue; %><section>
-    <h2><%= name %></h2><% if(entries.length){ %><ul class="reading-list"><% for(const d of entries){ %><li><a class="textlink" href="/documents/<%= href(d.document_key) %>"><%= d.document_title %> (PDF) ↓</a>
+    <h2><%= name %></h2><% if(entries.length){ %><ul class="reading-list"><% for(const d of entries){ %><li><a
+        class="textlink"
+        href="/documents/<%= href(d.document_key) %>"><%= d.document_title %> (PDF) ↓</a>
         <p><%= d.summary %></p>
       </li><% } %></ul><% }else{ %><p class="notice">No <%= key === 'annual' ? 'annual report' : 'governance document' %> is available for download yet.</p><% } %>
   </section><% } %>

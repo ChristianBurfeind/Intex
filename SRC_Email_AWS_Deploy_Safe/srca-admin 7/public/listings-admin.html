@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Staff project and business listing editor. -->
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -6,9 +7,15 @@
   <link rel="stylesheet" href="/style.css"><script defer src="/listings-admin.js"></script>
 </head>
 <body>
-  <header class="top"><a href="/admin"><img src="/logo.png" alt="Solomon Rise &amp; Care Association"></a><a href="/admin/content">Back to Content</a></header>
+  <header class="top"><a href="/admin"><img
+      src="/logo.png"
+      alt="Solomon Rise &amp; Care Association"></a><a
+      class="back-link"
+      href="/admin/content">Back</a></header>
   <section class="banner"><div class="wrap"><h1>Businesses and Projects</h1></div></section>
-  <main class="lower">
+  <div class="layout">
+    <!-- STAFF_NAV -->
+    <main class="lower">
     <section class="card details">
       <h2>Listings</h2>
       <p><a href="/businesses">Public businesses</a> · <a href="/projects">Public projects</a></p>
@@ -42,5 +49,6 @@
       <p id="listing-feedback" role="status"></p>
     </section>
   </main>
+  </div>
 </body>
 </html>

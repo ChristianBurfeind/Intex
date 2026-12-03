@@ -1,4 +1,5 @@
-<%- include('partials/header') %><%- include('partials/intro',{section:'Our work',lead:pillar.goal}) %><div class="wrap sections">
+<%# Render the pillar page or partial with the supplied view data.
+%><%- include('partials/header') %><%- include('partials/intro',{section:'Our work',lead:pillar.goal}) %><div class="wrap sections">
   <section>
     <h2>Programs and priorities</h2>
     <% if(!programs.length){ %><p>Contact SRCA for information about current priorities.</p><% } %><div class="cards"><% for(const [name,body] of programs){ %><article class="box"><span class="icon"><%- include('partials/icon',{name:icons[pillar.pillar_code]}) %></span>

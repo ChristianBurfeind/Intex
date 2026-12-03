@@ -1,3 +1,4 @@
+-- Field reporting schema or development data. Existing statements and values are preserved.
 -- Run after srca_schema.sql. All demo names, records and contacts are fictional.
 -- Lookup rows and demo rows use stable keys. Re-running preserves existing rows.
 BEGIN;
@@ -41,8 +42,10 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO work_items (work_ref, pillar_code, name, description, status, start_date, location_label)
 VALUES
-    ('WASH-01', 'basic_needs', 'Example water station', 'Install and maintain a water station', 'active', '2026-10-01', 'Malaita'),
-    ('BIZ-01', 'jobs', 'Example poultry pilot', 'Raise poultry for local markets', 'pilot', '2026-10-15', 'Honiara')
+    ('WASH-01', 'basic_needs', 'Example water station', 'Install and maintain a water station',
+     'active', '2026-10-01', 'Malaita'),
+    ('BIZ-01', 'jobs', 'Example poultry pilot', 'Raise poultry for local markets', 'pilot',
+     '2026-10-15', 'Honiara')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO businesses (work_ref, operating_cost_note)
@@ -77,7 +80,8 @@ ON CONFLICT DO NOTHING;
 INSERT INTO people_counts (entry_ref, people_served) VALUES ('FR-01', 18)
 ON CONFLICT DO NOTHING;
 
-INSERT INTO business_measurements (entry_ref, reporting_month, employees, hours_worked, monthly_revenue, currency)
+INSERT INTO business_measurements (entry_ref, reporting_month, employees, hours_worked,
+     monthly_revenue, currency)
 VALUES ('FR-03', '2026-11-01', 4, 120, 1800, 'SBD')
 ON CONFLICT DO NOTHING;
 

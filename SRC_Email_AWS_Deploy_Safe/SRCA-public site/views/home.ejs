@@ -1,48 +1,71 @@
-<%- include('partials/header') %>
+<%# Homepage hero, mission, shared pillars, map and approved impact metrics.
+%><%- include('partials/header') %>
 <% const homepage = Object.fromEntries(cms.sections.map(section => [section.section_key, section.body]));
    const pillarSections = {education:'home-education', 'basic-needs':'home-basic-needs', basic_needs:'home-basic-needs', 'job-creation':'home-job-creation', jobs:'home-job-creation'};
    const homePillars = pillars.map(p => ({...p, goal: homepage[pillarSections[p.pillar_code]] || p.goal})); %>
 <% const hero=cms.media?.[0]?{url:'/media/'+href(cms.media[0].asset_ref),alt:cms.media[0].alt_text}:slot('home');
    const replacementHero = homepage['editor-photo']; %>
-<section class="hero"><img class="hero-art" fetchpriority="high" src="<%= (replacementHero ? '/photos/'+href(replacementHero) : hero?.url)||'/assets/coast.webp' %>" alt="<%= (replacementHero ? homepage['editor-photo-alt'] : hero?.alt)||'' %>">
-  <div class="hero-scrim"></div>
-  <div class="wrap hero-text">
-    <p class="eyebrow light"><i></i> Solomon Islands</p>
-    <h1><% if (homepage['home-headline']) { %><%= homepage['home-headline'] %><% } else { %>Rising together,<br><em>caring forever.</em><% } %></h1>
-    <p>Working alongside families to make education, safe homes and local jobs possible.</p>
-    <div class="buttons"><a class="button gold" href="/our-work">Explore Our Work <span>→</span></a><a class="hero-link" href="/impact-map">View Impact Map →</a></div>
-  </div>
-  <svg class="wave" viewBox="0 0 1200 44" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0 22Q190 62 405 29T820 19T1200 9V44H0Z" fill="#6aab92" />
-    <path d="M0 29Q210 62 415 34T820 25T1200 16V44H0Z" fill="#faf8f2" />
-  </svg>
+<section class="hero"><img
+    class="hero-art"
+    fetchpriority="high"
+    src="<%= (replacementHero ? '/photos/'+href(replacementHero) : hero?.url)||'/assets/coast.webp' %>"
+    alt="<%= (replacementHero ? homepage['editor-photo-alt'] : hero?.alt)||'' %>">
+    <div class="hero-scrim">
+    </div>
+    <div class="wrap hero-text">
+        <p class="eyebrow light"><i></i> Solomon Islands</p>
+        <h1><% if (homepage['home-headline']) { %><%= homepage['home-headline'] %><% } else { %>Rising together,<br><em>caring forever.</em><% } %></h1>
+        <p>Working alongside families to make education, safe homes and local jobs possible.</p>
+        <div class="buttons"><a
+            class="button gold"
+            href="/our-work">Explore Our Work <span>→</span></a><a
+            class="hero-link"
+            href="/impact-map">View Impact Map →</a>
+        </div>
+    </div>
+    <svg class="wave" viewBox="0 0 1200 44" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 22Q190 62 405 29T820 19T1200 9V44H0Z" fill="#6aab92" />
+        <path d="M0 29Q210 62 415 34T820 25T1200 16V44H0Z" fill="#faf8f2" />
+    </svg>
 </section>
 <section class="wrap mission">
-  <div>
-    <p class="eyebrow"><i></i> Our mission</p>
-    <h2>Stronger families.<br><em>Stronger communities.</em></h2>
-  </div>
-  <div>
-    <p class="intro"><%= homepage['home-mission'] || profile.mission %></p><a class="textlink" href="/about">Meet the association <span>→</span></a>
-  </div>
+    <div>
+        <p class="eyebrow"><i></i> Our mission</p>
+        <h2>Stronger families.<br><em>Stronger communities.</em>
+        </h2>
+    </div>
+    <div>
+        <p class="intro"><%= homepage['home-mission'] || profile.mission %></p><a
+            class="textlink"
+            href="/about">Meet the association <span>→</span></a>
+    </div>
 </section>
-<section class="wrap home-community-photo"><figure><img src="/photos/education-group.webp" alt="Students and visitors together in a Solomon Islands community" loading="lazy"><figcaption>Learning and community connections in the Solomon Islands</figcaption></figure></section>
+<section class="wrap home-community-photo">
+    <figure><img
+    src="/photos/education-group.webp"
+    alt="Students and visitors together in a Solomon Islands community"
+    loading="lazy">
+        <figcaption>Learning and community connections in the Solomon Islands</figcaption>
+    </figure>
+</section>
 <section class="wrap pillar-section">
-  <div class="section-title">
-    <h2>Our three pillars</h2>
-  </div><%- include('partials/pillars', {pillars: homePillars}) %>
+    <div class="section-title">
+        <h2>Our three pillars</h2>
+    </div><%- include('partials/pillars', {pillars: homePillars}) %>
 </section>
 <section class="map-band">
-  <div class="wrap split">
-    <div>
-      <p class="eyebrow"><i></i> Where we work</p>
-      <h2>Across the islands</h2>
-      <p>Explore the places where communities and SRCA work together. Each project location comes from a reviewed field report.</p><a class="button dark" href="/impact-map">Explore the Impact Map →</a>
+    <div class="wrap split">
+        <div>
+            <p class="eyebrow"><i></i> Where we work</p>
+            <h2>Across the islands</h2>
+            <p>Explore the places where communities and SRCA work together. Each project location comes from a reviewed field report.</p><a
+                class="button dark"
+                href="/impact-map">Explore the Impact Map →</a>
+        </div>
+        <div class="mapbox"><%- include('partials/map') %></div>
     </div>
-    <div class="mapbox"><%- include('partials/map') %></div>
-  </div>
 </section>
 <section class="wrap sections">
-  <h2>Our impact</h2><%- include('partials/metrics') %>
+    <h2>Our impact</h2><%- include('partials/metrics') %>
 </section>
 <%- include('partials/footer') %>

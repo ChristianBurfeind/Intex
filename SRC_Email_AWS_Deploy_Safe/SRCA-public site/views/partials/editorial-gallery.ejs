@@ -1,1 +1,7 @@
-<% if(photos && photos.length){ %><div class="editorial-gallery"><% for(const photo of photos){ %><figure><img src="/photos/<%= photo.file %>" alt="<%= photo.alt %>" loading="lazy"><figcaption><%= photo.caption %></figcaption></figure><% } %></div><% } %>
+<%# Render the editorial gallery page or partial with the supplied view data.
+%><% if(photos && photos.length){ %><div class="editorial-gallery"><% for(const photo of photos){ %><figure><img
+    src="/photos/<%= photo.file %>"
+    alt="<%= photo.alt %>"
+    loading="lazy">
+        <figcaption><%= photo.caption %></figcaption>
+    </figure><% } %></div><% } %>

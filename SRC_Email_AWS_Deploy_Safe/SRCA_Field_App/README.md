@@ -53,3 +53,45 @@ Projects offer Project visit (four categories) or Business report; businesses of
 
 ## Version 0.5 update from 0.4
 Stop the server, overwrite the files in the update ZIP in your existing project (preserve `.env`), and run `npm start`. No new dependencies or SQL migrations. Close all app tabs and reopen online to activate the new service worker. Do not clear site data. Project entries now require a separate `fieldWorkers` count; activity choices are arrays in reportVersion 2. Existing version 1 queued records retain their original validation. Both fields are stored in `entry_versions.version_payload`. Humanitarian Other requires a description of at most 120 characters. Shared status and distribution fields describe the visit as a whole. Admin review UI must interpret both versions. Run `node tools/test-report-fields.js` for validation checks.
+
+## Batch 3 — item lists, consent and clearer fields (report format 4)
+
+New education reports that include uniforms/books/supplies and housing reports
+that include materials delivery support up to 30 item/quantity pairs. The unit
+is optional for those categories; humanitarian delivery retains its required
+unit. All quantities must be positive whole numbers. Other conditional fields
+and the people-count calculation remain unchanged.
+
+Each photo now records either an explicit no-people declaration or a list of
+adults consenting for themselves and parents/legal guardians consenting for
+minors. The version payload records the consent format, timestamp and draft
+policy version. The existing `asset_consents` table stores each named person,
+the actual giver, and `self`/`guardian`; no-people photos have no fictitious
+consent rows. They can sync and be reviewed privately, but the unchanged public
+media rules still require a genuine, non-withdrawn consent record. Do not publish
+exempt photos without a separate reviewed publication policy and implementation.
+The policy bundled in `public/index.html` is a **draft**, not legal approval;
+use fictional names/photos until the association approves wording and procedures.
+
+No new database migration is needed for Batch 3. The integrated Batch 2 migration
+`database/005_inquiry_submission_details.sql` remains required for that batch.
+Report versions 1–3 continue to use their original validation and wire format.
+The IndexedDB database name and schema remain the same. The service-worker cache
+is now v17 and includes `photo-consent.js` and the policy-bearing app shell.
+After deployment, open the installed app online and close/reopen it if necessary;
+do not uninstall it or clear browser storage. Verify the new form before starting
+real field work. Do not downgrade the backend after saving format-4 records;
+older servers cannot validate the new photo format.
+
+Run the credential-free checks from the integrated application root:
+
+```sh
+node SRCA_Field_App/tools/test-report-fields.js
+node SRCA_Field_App/tools/test-batch3.js
+node SRCA_Field_App/tools/test-batch3-submission.cjs
+```
+
+The last command uses simulated database and S3 clients. Test the real PWA and
+Aurora integration in staging with a fictional report and photos, including
+an offline save, reopen, reconnect, duplicate retry and admin review. Report
+viewing/editing and version approval enhancements are planned for Batch 4.
