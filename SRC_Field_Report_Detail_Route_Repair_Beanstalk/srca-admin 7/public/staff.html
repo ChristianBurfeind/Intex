@@ -24,13 +24,29 @@
     <section class="card details"><h2>Edit staff account</h2>
       <form id="staff-form">
         <label>Username<input name="username" readonly></label>
-        <label>Display name<input name="name" required maxlength="120"></label>
-        <label>Email (optional)<input name="email" type="email" maxlength="254"></label>
+        <label id="demo-name">Display name<input name="name" required maxlength="120"></label>
+        <label><span id="staff-email-label">Email (optional)</span><input name="email" type="email" maxlength="254"></label>
+        <label id="first-name" hidden>First name<input name="firstName" maxlength="60" disabled></label>
+        <label id="last-name" hidden>Last name<input name="lastName" maxlength="60" disabled></label>
+        <label id="field-access" hidden>Field app access<select name="fieldAccess" disabled><option value="true">Allowed</option><option value="false">None</option></select></label>
         <label>Role<select name="role"><option value="admin">Admin</option><option value="editor">Editor</option><option value="viewer">Viewer</option></select></label>
         <label>Access<select name="active"><option value="true">Active</option><option value="false">Disabled</option></select></label>
         <button class="primary" disabled>Save changes</button>
+        <button type="button" id="resend-invite" hidden>Resend invitation</button>
       </form>
       <p id="staff-feedback" role="status"></p>
+    </section>
+    <section class="card details" id="staff-invitations" hidden>
+      <h2>Invite staff</h2>
+      <form id="invite-form">
+        <label>First name<input name="firstName" required maxlength="60"></label>
+        <label>Last name<input name="lastName" required maxlength="60"></label>
+        <label>Email<input name="email" type="email" required maxlength="254"></label>
+        <label>Role<select name="role"><option value="viewer">Viewer</option><option value="editor">Editor</option><option value="admin">Admin</option></select></label>
+        <label class="staff-field-access"><input name="fieldAccess" type="checkbox"> Allow field app access</label>
+        <button class="primary">Send invitation</button>
+      </form>
+      <p id="invite-feedback" role="status"></p>
     </section>
   </main>
   </div>

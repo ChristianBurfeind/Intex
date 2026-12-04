@@ -158,11 +158,6 @@ async function handleAdmin(req, res) {
         // Build the same role-aware navigation on every staff page.
         function staffPage(source) {
             let html = source.toString('utf8').replace('<!-- STAFF_NAV -->', () => renderNavigation(route, url.searchParams.get('view'), session, { review: canEdit(session) }));
-            if (route === '/admin/staff' && req.cognitoEnabled) {
-                // Cognito remains the authoritative staff-account manager in production.
-                html = html.replace(/<main class="lower">[\s\S]*?<\/main>/, '<main><section class="card details"><h2>Staff accounts</h2><p>Production staff accounts are managed by an authorized administrator in AWS Cognito and the shared staff database.</p></section></main>')
-                    .replace('<script defer src="/staff.js"></script>', '');
-            }
             return html;
         }
         const protectedApi = route === '/api/contacts' || route.startsWith('/api/contacts/');
@@ -185,7 +180,7 @@ async function handleAdmin(req, res) {
                 route.startsWith('/api/auth/'))) {
             const origin = req.headers.origin;
             const expectedOrigin = req.cognitoEnabled ? req.cognitoOrigin : 'http://' + req.headers.host;
-            if ((origin && origin !== expectedOrigin) || req.headers['sec-fetch-site'] === 'cross-site') {
+            if ((staffApi && req.cognitoEnabled ? origin !== expectedOrigin : origin && origin !== expectedOrigin) || req.headers['sec-fetch-site'] === 'cross-site') {
                 return json(403, { error: 'Request origin is not allowed.' });
             }
         }
@@ -446,12 +441,17 @@ async function handleAdmin(req, res) {
         if (req.method === 'GET' && ['/api/public/businesses', '/api/public/projects'].includes(route)) {
             return json(200, listings.published(route.split('/').at(-1)).map(publicListing));
         }
-        if (staffApi && req.cognitoEnabled)
-            return json(403, { error: 'Manage Cognito staff accounts in AWS.' });
         if (staffApi && !session)
             return json(401, { error: 'Staff sign-in required.' });
-        if ((staffApi || route === '/admin/staff') && session.role !== 'admin') {
+        if ((staffApi || route === '/admin/staff') && session?.role !== 'admin') {
             return json(403, { error: 'Only admins can manage staff.' });
+        }
+        if (staffApi && req.cognitoEnabled) {
+            const staff = require('./cognito-staff-admin');
+            if (req.method === 'GET') return json(200, await staff.list(session.staffRef));
+            if (req.method === 'PATCH') return json(200, await staff.update(session.staffRef, await body(req)));
+            if (req.method === 'POST') return json(200, await staff.invite(session.staffRef, await body(req)));
+            return json(405, { error: 'Method not allowed.' });
         }
         if (staffApi && req.method === 'GET')
             return json(200, { staff: auth.listStaff(), username: session.username });
@@ -620,6 +620,7 @@ async function handleAdmin(req, res) {
         return json(404, { error: 'Page not found.' });
     }
     catch (error) {
+        if (error.staffProblem) return json(error.status, { error: error.message });
         if (error instanceof SyntaxError || error.message === 'Submission is too large.')
             return json(400, { error: 'Invalid submission.' });
         console.error(error);
