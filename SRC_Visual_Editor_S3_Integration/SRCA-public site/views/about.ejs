@@ -1,7 +1,7 @@
 <%# Render the about page or partial with the supplied view data.
 %><%- include('partials/header') %><%- include('partials/intro',{section:'About',lead:'Solomon Rise & Care is a local charitable association serving families in the Solomon Islands.'}) %>
 <% const aboutCopy = Object.fromEntries(cms.sections.map(s => [s.section_key,s.body]));
-   const foundersPhoto = aboutCopy['editor-photo'] ? {url:'/photos/'+href(aboutCopy['editor-photo']), alt:aboutCopy['editor-photo-alt'] || ''} : slot('founders'); %>
+   const foundersPhoto = aboutCopy['editor-photo'] ? {url:(aboutCopy['editor-photo'].includes('/') ? '/website-media/'+aboutCopy['editor-photo'] : '/photos/'+href(aboutCopy['editor-photo'])), alt:aboutCopy['editor-photo-alt'] || ''} : slot('founders'); %>
 <div class="wrap sections">
   <section class="split">
     <div>

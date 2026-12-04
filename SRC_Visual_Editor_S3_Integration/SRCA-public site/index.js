@@ -22,7 +22,7 @@ function makeApp({ adminRouter, fieldRouter, combinedRouter } = {}) {
         res.set({
             "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "strict-origin",
-            "Content-Security-Policy": "default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: https://tile.openstreetmap.org https://unpkg.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+            "Content-Security-Policy": "default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: https://tile.openstreetmap.org https://unpkg.com; object-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'",
         });
         next();
     });

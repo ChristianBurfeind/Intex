@@ -1,5 +1,6 @@
 // Read and save website editor content in the shared Aurora database.
 const db = require('../SRCA-public site/lib/db');
+const media = require('../SRCA-public site/lib/website-media');
 const homeFields = {
     headline: 'home-headline', mission: 'home-mission', education: 'home-education',
     basicNeeds: 'home-basic-needs', jobCreation: 'home-job-creation',
@@ -46,6 +47,7 @@ async function read(tx = db, slug = 'home') {
         row?.sections[key] ?? defaults[name] ?? '']));
     return {
         photos: Object.hasOwn(fields, 'photo') ? photos : [],
+        s3Photos: Object.hasOwn(fields, 'photo') && media.configured ? await media.list() : [],
         revision: rows[0]?.revision_no ?? 0, draft: copy(rows[0]),
         published: copy(rows.find(row => row.revision_no === row.published_revision_no)),
         history: rows.filter(row => row.published_at).map(row => ({
@@ -54,7 +56,7 @@ async function read(tx = db, slug = 'home') {
     };
 }
 // Save the website editor revision using the existing authorization and revision checks.
-async function save(data, username, publish, json, slug = 'home') {
+async function save(data, username, publish, json, slug = 'home', staffRef = null) {
     const fields = pageFields(slug);
     // Map the prototype editor to the seeded local identity until shared auth is connected.
     if (!staffRef && username !== 'editor')
@@ -63,7 +65,7 @@ async function save(data, username, publish, json, slug = 'home') {
     for (const name of Object.keys(fields)) {
         const optional = ['photo', 'photoAlt', 'history'].includes(name);
         const value = data?.content?.[name] ?? (optional ? '' : null);
-        if (name === 'photo' && value !== '' && !photos.includes(value))
+        if (name === 'photo' && value !== '' && !photos.includes(value) && !(media.configured && media.validKey(value)))
             return json(400, { error: 'Choose a photo from the website library.' });
         if (typeof value !== 'string' ||
             (!optional &&

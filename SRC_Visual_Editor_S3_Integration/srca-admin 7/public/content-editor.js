@@ -6,6 +6,51 @@ const history = document.querySelector('#history');
 const inputs = document.querySelector('#editor-fields');
 const title = document.querySelector('#editor-page-title');
 const tabs = [...document.querySelectorAll('[data-page]')];
+const preview = document.querySelector('#site-preview');
+const visualFeedback = document.querySelector('#visual-feedback');
+const publicLink = document.querySelector('#open-public-page');
+const pageUrls = {home:'/', about:'/about', 'our-work':'/our-work', 'impact-map':'/impact-map'};
+const selectors = {
+ home: {headline:'.hero-text h1', mission:'.mission .intro', education:'.pillar-section .pillars article:nth-child(1) p', basicNeeds:'.pillar-section .pillars article:nth-child(2) p', jobCreation:'.pillar-section .pillars article:nth-child(3) p', photo:'.hero-art'},
+ about: {intro:'.pagehead .wrap > p', history:'.sections .split > div > p:not(.eyebrow)', photo:'.founders-photo'},
+ 'our-work': {intro:'.pagehead .wrap > p'}, 'impact-map': {intro:'.pagehead .wrap > p'}
+};
+let previewReady = false;
+function syncPreview() {
+ if (!previewReady) return;
+ const doc = preview.contentDocument;
+ if (!doc) return;
+ for (const [name, selector] of Object.entries(selectors[page] || {})) {
+   const node = doc.querySelector(selector), input = form.elements.namedItem(name);
+   if (!node || !input) continue;
+   node.dataset.srcaEditable = name;
+   node.style.outline = '2px dashed #16826b';
+   node.style.outlineOffset = '4px';
+   node.style.cursor = 'pointer';
+   node.title = 'Click to edit ' + (fields[name] || name);
+   if (name !== 'photo') node.textContent = input.value;
+   else if (input.value) node.src = input.value.includes('/') ? '/editor-s3-photo/' + input.value : '/editor-photo/' + encodeURIComponent(input.value);
+ }
+}
+preview.addEventListener('load', () => {
+ previewReady = true;
+ try {
+   const doc = preview.contentDocument;
+   doc.addEventListener('click', event => {
+     const node = event.target.closest('[data-srca-editable]');
+     if (!node) return;
+     event.preventDefault(); event.stopPropagation();
+     const input = form.elements.namedItem(node.dataset.srcaEditable);
+     if (input) {input.focus(); input.scrollIntoView({block:'center',behavior:'smooth'}); visualFeedback.textContent = 'Editing ' + (fields[input.name] || input.name) + '.';}
+   }, true);
+   // Do not let navigation within the editing frame submit forms or leave the selected page.
+   doc.addEventListener('click', event => {if (event.target.closest('a,button')) {event.preventDefault();event.stopPropagation();}}, true);
+   syncPreview();
+ } catch {visualFeedback.textContent = 'Preview unavailable; use the editor fields below.';}
+});
+inputs.addEventListener('input', syncPreview);
+inputs.addEventListener('change', syncPreview);
+
 const fields = {
     headline: 'Headline', mission: 'Mission', education: 'Education description',
     basicNeeds: 'Basic needs description', jobCreation: 'Job creation description',
@@ -43,6 +88,7 @@ function render(state) {
                 const caption = filename.replace(/\.webp$/, '').replaceAll('-', ' ');
                 input.append(new Option(caption, filename));
             }
+            for (const key of state.s3Photos ?? []) input.append(new Option('S3: ' + key, key));
         }
         else {
             input.required = !['photoAlt', 'history'].includes(name);
@@ -58,15 +104,33 @@ function render(state) {
             const preview = () => {
                 photo.hidden = !input.value;
                 if (input.value)
-                    photo.src = '/editor-photo/' + encodeURIComponent(input.value);
+                    photo.src = input.value.includes('/') ? '/editor-s3-photo/' + input.value : '/editor-photo/' + encodeURIComponent(input.value);
                 else
                     photo.removeAttribute('src');
             };
             input.addEventListener('change', preview);
             preview();
             inputs.append(photo);
+            const uploadLabel=document.createElement('label');
+            uploadLabel.textContent='Upload a new photo from your computer (JPG, PNG or WebP; maximum 5 MB)';
+            const file=document.createElement('input'); file.type='file'; file.accept='image/jpeg,image/png,image/webp';
+            uploadLabel.append(file);inputs.append(uploadLabel);
+            const uploadStatus=document.createElement('p'); uploadStatus.setAttribute('role','status');inputs.append(uploadStatus);
+            file.addEventListener('change',async()=>{
+              const selected=file.files?.[0];if(!selected)return;
+              if(selected.size>5_000_000 || !['image/jpeg','image/png','image/webp'].includes(selected.type)) {uploadStatus.textContent='Choose a JPG, PNG or WebP image smaller than 5 MB.';return;}
+              uploadStatus.textContent='Uploading photo…';file.disabled=true;
+              try {
+                const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(selected);});
+                const result=await request('/api/admin/website-media','POST',{data,mime:selected.type});
+                input.add(new Option('S3: '+result.key,result.key));input.value=result.key;
+                preview();syncPreview();uploadStatus.textContent='Photo uploaded. Save Draft or Publish Page to use it.';
+              } catch(error){uploadStatus.textContent='Upload failed: '+error.message;}
+              finally{file.disabled=false;file.value='';}
+            });
         }
     }
+    syncPreview();
     history.replaceChildren();
     if (!state.history.length)
         history.textContent = 'No versions published yet.';
@@ -88,6 +152,9 @@ async function load(tab) {
         return;
     const id = ++requestId;
     page = tab.dataset.page;
+    previewReady = false;
+    preview.src = pageUrls[page];
+    publicLink.href = pageUrls[page];
     title.textContent = tab.textContent;
     tabs.forEach(item => item.setAttribute('aria-pressed', String(item === tab)));
     fieldset.disabled = true;
@@ -126,6 +193,7 @@ form.addEventListener('submit', async (event) => {
             content
         }));
         feedback.textContent = publish ? 'Page published.' : 'Draft saved.';
+        if (publish) {previewReady = false; preview.src = pageUrls[page] + '?editorPreview=' + Date.now();}
     }
     catch (error) {
         feedback.textContent = error.message;

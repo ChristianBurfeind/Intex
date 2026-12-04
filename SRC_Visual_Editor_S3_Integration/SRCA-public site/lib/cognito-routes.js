@@ -80,7 +80,7 @@ function mountCognito(router, db) {
             cookie(res, 'srca_staff', '', 0);
             return res.set('Cache-Control', 'no-store').json({ redirectTo: logoutUrl.href });
         }
-        const needsStaff = /^\/(?:admin|editor-photo|api\/(?:admin|contacts|staff))(?:\/|$)/.test(req.path)
+        const needsStaff = /^\/(?:admin|editor-photo|editor-s3-photo|api\/(?:admin|contacts|staff))(?:\/|$)/.test(req.path)
             || req.path === '/field/api/staff-session';
         if (needsStaff) {
             const subject = await sessions.get(id);

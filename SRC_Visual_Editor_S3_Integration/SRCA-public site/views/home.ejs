@@ -8,7 +8,7 @@
 <section class="hero"><img
     class="hero-art"
     fetchpriority="high"
-    src="<%= (replacementHero ? '/photos/'+href(replacementHero) : hero?.url)||'/assets/coast.webp' %>"
+    src="<%= (replacementHero ? (replacementHero.startsWith('website-media/') || replacementHero.includes('/') ? '/website-media/'+replacementHero : '/photos/'+href(replacementHero)) : hero?.url)||'/assets/coast.webp' %>"
     alt="<%= (replacementHero ? homepage['editor-photo-alt'] : hero?.alt)||'' %>">
     <div class="hero-scrim">
     </div>

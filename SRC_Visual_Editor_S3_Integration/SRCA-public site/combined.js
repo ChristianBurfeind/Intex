@@ -18,7 +18,7 @@ const adminAssets = new Set([
     '/staff.js', '/content-editor.js', '/listings-admin.js', '/field-review.js',
     '/report-editor.js', '/report-fields.js',
 ]);
-const adminPaths = /^\/(?:admin|editor-photo|api\/(?:admin|auth|contacts|staff))(?:\/|$)/;
+const adminPaths = /^\/(?:admin|editor-photo|editor-s3-photo|api\/(?:admin|auth|contacts|staff))(?:\/|$)/;
 const router = express.Router();
 if (production && (!process.env.SRCA_COGNITO_SECRET || !process.env.SRCA_COGNITO_CALLBACK)) {
     router.use((req, res, next) => {

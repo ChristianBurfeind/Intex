@@ -15,6 +15,16 @@ function queueTriage(ref) {
     }
 }
 const router = express.Router();
+const websiteMedia = require('../lib/website-media');
+router.get(/^\/website-media\/(.+)$/, async (req,res,next)=>{
+ try {const key=decodeURIComponent(req.params[0]);
+ const [published]=await db.all(`SELECT 1 FROM pages p JOIN page_sections s ON s.slug=p.slug AND s.revision_no=p.published_revision_no WHERE s.section_key='editor-photo' AND s.body=? LIMIT 1`,[key]);
+ if(!published) return res.sendStatus(404);
+ const photo=await websiteMedia.get(key);
+ res.set({'Content-Type':photo.mime,'Cache-Control':'public, max-age=300','X-Content-Type-Options':'nosniff'});
+ for await(const chunk of photo.body) res.write(chunk);return res.end();
+ }catch(err){next(err);}
+});
 const serveFile = require("../lib/files");
 const notFound = (res) => res
     .status(404)

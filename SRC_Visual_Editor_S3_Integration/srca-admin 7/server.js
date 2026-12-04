@@ -15,6 +15,7 @@ const db = process.env.SRCA_DATA || path.join(__dirname, 'contacts.json');
 const content = require("./content").createContent(db + ".content.json");
 const inquiryAi = sharedCrm ? require('../SRCA-public site/lib/inquiry-ai') : null;
 const homeEditor = sharedCrm ? require('./aurora-home') : content;
+const websiteMedia = require('../SRCA-public site/lib/website-media');
 const fieldReview = sharedCrm ? require('./field-review') : null;
 const auth = production ? null : createAuth(process.env.SRCA_AUTH || db + '.staff.json');
 const pillars = ['Education', 'Basic Needs', 'Job Creation'];
@@ -321,6 +322,24 @@ async function handleAdmin(req, res) {
             const photo = fs.readFileSync(path.join(__dirname, '../SRCA-public site/public/photos', name));
             res.writeHead(200, { 'Content-Type': 'image/webp', 'Cache-Control': 'private, no-store' });
             return res.end(photo);
+        }
+        if (route === '/api/admin/website-media' && req.method === 'GET') {
+            if (!session) return json(401,{error:'Staff sign-in required.'});
+            return json(200,{photos:await websiteMedia.list()});
+        }
+        if (route === '/api/admin/website-media' && req.method === 'POST') {
+            const current=currentSession();
+            if (!current || !canEdit(current) || !current.staffRef) return json(403,{error:'Editor access required.'});
+            const upload=await body(req, 7_000_000);
+            return json(200,{key:await websiteMedia.upload(upload)});
+        }
+        if (route.startsWith('/editor-s3-photo/') && req.method === 'GET') {
+            if (!session) return json(401,{error:'Staff sign-in required.'});
+            const key=decodeURIComponent(route.slice('/editor-s3-photo/'.length));
+            const object=await websiteMedia.get(key);
+            res.writeHead(200,{'Content-Type':object.mime,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'});
+            for await (const chunk of object.body) res.write(chunk);
+            return res.end();
         }
         if (contentApi && contentMatch[1] !== 'home' && !sharedCrm)
             return json(503, { error: 'Connect PostgreSQL to edit this page.' });

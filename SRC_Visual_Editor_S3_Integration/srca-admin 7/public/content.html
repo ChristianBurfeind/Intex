@@ -26,9 +26,14 @@
           <a href="/admin/listings">Projects &amp; businesses</a>
         </nav>
       </section>
+      <section class="card details visual-workspace" aria-label="Live website preview">
+        <div class="visual-toolbar"><div><h2>Visual Page Editor</h2><p>Click highlighted text or a photo to select it for editing. Changes in the preview are not public until you publish.</p></div><a id="open-public-page" href="/" target="_blank" rel="noopener">Open public page</a></div>
+        <div class="visual-preview-frame"><iframe id="site-preview" title="Website preview for visual editing" src="/" loading="lazy"></iframe></div>
+        <p id="visual-feedback" role="status">Select an editable section in the preview, or use the fields below.</p>
+      </section>
       <div class="lower editor-panels">
         <section class="card details">
-          <h2 id="editor-page-title">Homepage</h2>
+          <h2 id="editor-page-title">Homepage</h2><p class="editor-assist">Selected content appears in the website preview above. Use these fields for precise edits and keyboard accessibility.</p>
           <p>Save a draft to keep working. Publish when the copy is ready for the public site.</p>
           <form id="content-form">
             <fieldset disabled>
