@@ -831,3 +831,22 @@ footer {
 #inquiry-table.managed-table td.message-cell { padding-top: 0 !important; padding-bottom: 0 !important; height: 42px; max-height: 42px; vertical-align: middle !important; }
 #inquiry-table .compact-message { display: block; width: 100%; max-width: 270px; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis; line-height: 22px; }
 #inquiry-table .row-expanded .compact-message { white-space: pre-wrap !important; overflow-wrap: anywhere; max-height: none; }
+
+/* Public photo inventory: group by the immutable project/business reference. */
+.photo-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px;
+    margin: 18px 0;
+}
+.photo-filters label {
+    display: grid;
+    gap: 5px;
+    flex: 1 1 180px;
+}
+.photo-filters input, .photo-filters select { width: 100%; min-width: 0; }
+.photo-work-group { border-top: 1px solid #d4e1db; padding: 18px 0; }
+.photo-actions { display: grid; gap: 8px; margin-top: 12px; }
+.photo-state { font-weight: 700; }
+.photo-preview-error { background: #f1f4f1; padding: 16px; }

@@ -151,10 +151,12 @@ function createService(db, loadPhoto = readPhoto) {
             throw fault(404, 'Report unavailable.');
         return row;
     }
+    // Retrieve the stored report version history for the requested entry.
     async function versions(tx, ref) {
         return tx.all(`SELECT version_no, base_version_no, author_ref, submitted_at, version_payload
             FROM entry_versions WHERE entry_ref=? ORDER BY version_no`, [ref]);
     }
+    // Retrieve competing edits associated with the report.
     async function conflicts(tx, ref) {
         return tx.all(`SELECT conflict_no, left_version_no, right_version_no, resolved_version_no, resolved_at
             FROM sync_conflicts WHERE entry_ref=? ORDER BY conflict_no`, [ref]);
@@ -236,6 +238,7 @@ function createService(db, loadPhoto = readPhoto) {
             throw fault(403, 'An authorized active staff account is required.');
         return entry(tx, ref, actor, own);
     }
+    // Resolve the work item associated with the report payload.
     async function workFor(tx, payload) {
         const [work] = await tx.all(`SELECT w.work_ref,b.work_ref IS NOT NULL AS business FROM work_items w
             LEFT JOIN businesses b USING(work_ref) WHERE w.work_ref=?`, [payload.project]);
@@ -248,6 +251,7 @@ function createService(db, loadPhoto = readPhoto) {
         await tx.run(`INSERT INTO entry_versions(entry_ref,version_no,base_version_no,author_ref,submitted_at,version_payload)
             VALUES(?,?,?,?,now(),?)`, [ref, version, base, actor, JSON.stringify(payload)]);
     }
+    // Write an audit record linking the staff action to its target report.
     async function audit(tx, ref, actor, action) {
         await tx.run(`INSERT INTO audit_events(event_ref,actor_ref,action,target_type,target_ref,occurred_at)
             VALUES(?,?,?,'field_entry',?,now())`, [crypto.randomUUID(), actor, action, ref]);
@@ -355,7 +359,7 @@ function createService(db, loadPhoto = readPhoto) {
             const keys = payload.photos.map(p => p.storageKey);
             if (JSON.stringify(keys) !== JSON.stringify(currentPhotos.map(p => p.storageKey))) {
                 // Removed or replaced assets stay in history but cannot reappear publicly.
-                await tx.run("UPDATE media_assets SET publication_status='draft' WHERE entry_ref=? AND asset_type='photo'", [ref]);
+                await tx.run("UPDATE media_assets SET publication_status='draft' WHERE entry_ref=? AND asset_type='photo' AND publication_status='published'", [ref]);
                 for (const [i, p] of payload.photos.entries()) {
                     if (!photoKey(p.storageKey, row.client_submission_uuid))
                         throw fault(400, 'Stored photo reference is invalid.');

@@ -1,39 +1,125 @@
-<%# Map controls and safely serialized published location data.
-%><%- include('partials/header') %><%- include('partials/intro',{section:'Impact Map',lead:'See how SR&C’s reported work across the Solomon Islands has grown over time.'}) %>
-<div class="wrap sections">
-  <section aria-labelledby="progress-title">
-    <h2 id="progress-title">Then and Now</h2>
-    <form action="/impact-map" method="get">
-      <label for="baseline-year">Baseline year</label>
-      <input id="baseline-year" name="year" type="number" min="1900" max="<%= lastYear %>" value="<%= year %>" required>
-      <input type="hidden" name="view" value="<%= snapshot %>">
-      <button type="submit" class="button dark">Compare</button>
-    </form>
-    <dl>
-      <dt><strong>Then · Through December <%= year %></strong></dt>
-      <dd><%= number(then.locations) %> mapped projects and businesses · <%= number(then.entries ?? 0) %> approved reports</dd>
-      <dt><strong>Now · Latest approved reports</strong></dt>
-      <dd><%= number(now.locations) %> mapped projects and businesses · <%= number(now.entries ?? 0) %> approved reports<% if(now.asOf){ %> · Latest visit <%= date(now.asOf) %><% } %></dd>
-    </dl>
-    <p>Both views use currently published locations. The earlier view includes only work with an approved visit by the end of the baseline year.</p>
-    <nav class="buttons" aria-label="Map snapshot">
-      <a
-          class="button <%= snapshot === 'then' ? 'dark' : '' %>"
-          href="/impact-map?year=<%= year %>&amp;view=then"<% if(snapshot === 'then'){ %>
-          aria-current="page"<% } %>>Show Then</a>
-      <a
-          class="button <%= snapshot === 'now' ? 'dark' : '' %>"
-          href="/impact-map?year=<%= year %>&amp;view=now"<% if(snapshot === 'now'){ %>
-          aria-current="page"<% } %>>Show Now</a>
-    </nav>
-    <% if(!then.locations){ %><p class="notice">No currently published locations have approved visits through <%= year %>.</p><% } %>
-  </section>
-  <div class="mapbox fullmap"><%- include('partials/map') %></div>
-  <section>
-    <h2>Published Project and Business Locations</h2>
-    <p>The list below includes all published locations in the selected snapshot.</p><%- include('partials/works',{empty:'There are no published locations yet. Locations appear after staff approve a field report and a location for public use.'}) %>
-  </section>
-  <% if(items.length){ %><section>
-    <h2>From these locations</h2><%- include('partials/media') %>
-  </section><% } %>
-</div><%- include('partials/footer') %>
+<%# Render map controls or the impact comparison using server-provided published locations. %><%# Impact comparison, shared map filters and a paginated directory of published work. %>
+<%- include('partials/header') %>
+<%- include('partials/intro', {
+    section: 'Impact Map',
+    lead: 'See how SR&C’s reported work across the Solomon Islands has grown over time.'
+}) %>
+<div class="wrap sections impact-page">
+    <section class="impact-comparison" aria-labelledby="progress-title">
+        <div class="impact-section-heading">
+            <div>
+                <h2 id="progress-title">Then and Now</h2>
+                <p>Compare our published locations and approved reports over time.</p>
+            </div>
+            <form class="impact-year-form" action="/impact-map" method="get">
+                <label for="baseline-year">Baseline year</label>
+                <div class="impact-year-controls">
+                    <input id="baseline-year" name="year" type="number" min="1900"
+                        max="<%= lastYear %>" value="<%= year %>" required>
+                    <input type="hidden" name="view" value="<%= snapshot %>">
+                    <button type="submit" class="button dark">Compare</button>
+                </div>
+            </form>
+        </div>
+        <div class="impact-comparison-grid">
+            <% for (const [key, stats, label] of [
+                ['then', then, 'Through December ' + year],
+                ['now', now, 'Latest approved reports']
+            ]) { %>
+                <article class="impact-stat-card <%= key === snapshot ? 'is-selected' : '' %>">
+                    <div class="impact-stat-heading">
+                        <h3><%= key === 'then' ? 'Then' : 'Now' %></h3>
+                        <% if (key === snapshot) { %><span class="impact-current">Viewing</span><% } %>
+                    </div>
+                    <p class="impact-stat-date"><%= label %></p>
+                    <dl class="impact-stat-values">
+                        <div>
+                            <dt>Mapped locations</dt>
+                            <dd><%= number(stats.locations) %></dd>
+                        </div>
+                        <div>
+                            <dt>Approved reports</dt>
+                            <dd><%= number(stats.entries ?? 0) %></dd>
+                        </div>
+                    </dl>
+                    <% if (key === 'now' && stats.asOf) { %>
+                        <p class="impact-latest">Latest visit: <%= date(stats.asOf) %></p>
+                    <% } %>
+                </article>
+            <% } %>
+        </div>
+        <p class="impact-note">Both views use currently published locations. The earlier view
+            includes only work with an approved visit by the end of the baseline year.</p>
+        <% if (!then.locations) { %>
+            <p class="notice">No currently published locations have approved visits through <%= year %>.</p>
+        <% } %>
+    </section>
+
+    <section class="impact-map-section" aria-labelledby="explore-title">
+        <div class="impact-section-heading">
+            <div>
+                <h2 id="explore-title">Explore the map</h2>
+                <p><%= snapshot === 'then' ? 'Through December ' + year : 'Latest approved locations' %></p>
+            </div>
+            <nav class="impact-snapshot" aria-label="Map snapshot">
+                <% for (const key of ['then', 'now']) { %>
+                    <a class="button <%= snapshot === key ? 'dark' : '' %>"
+                        href="/impact-map?year=<%= year %>&amp;view=<%= key %>"
+                        <% if (snapshot === key) { %>aria-current="page"<% } %>>
+                        Show <%= key === 'then' ? 'Then' : 'Now' %>
+                    </a>
+                <% } %>
+            </nav>
+        </div>
+        <div class="mapbox fullmap"><%- include('partials/map') %></div>
+    </section>
+
+    <%# Render all authorized locations for the non-JavaScript fallback. The browser
+        displays ten at a time and applies the same filters as the map. %>
+    <section class="impact-directory" data-impact-directory aria-labelledby="locations-title">
+        <div class="impact-section-heading">
+            <div>
+                <h2 id="locations-title">Published locations</h2>
+                <p>Explore projects and businesses in the selected snapshot.</p>
+            </div>
+            <p class="impact-directory-count" data-directory-count role="status"
+                aria-live="polite"><%= number(items.length) %> published locations</p>
+        </div>
+        <ul class="impact-location-grid" data-location-list>
+            <% for (const w of items) { %>
+                <li data-impact-location data-type="<%= w.business_ref ? 'business' : 'project' %>"
+                    data-categories="<%= JSON.stringify(w.report_categories || []) %>">
+                    <a class="impact-location-card"
+                        href="/<%= w.business_ref ? 'businesses' : 'projects' %>/<%= href(w.work_ref) %>">
+                        <span class="impact-location-kind">
+                            <span class="map-legend-dot map-legend-dot--<%= w.business_ref ? 'business' : 'project' %>"
+                                aria-hidden="true"></span>
+                            <%= w.business_ref ? 'Business' : 'Project' %>
+                        </span>
+                        <strong><%= w.name %></strong>
+                        <span class="impact-location-place"><%= w.location_label || w.pillar_name || '' %></span>
+                        <span class="impact-location-arrow" aria-hidden="true">→</span>
+                    </a>
+                </li>
+            <% } %>
+        </ul>
+        <p class="notice" data-directory-empty <% if (items.length) { %>hidden<% } %>>
+            <%= items.length ? 'No published locations match these filters.' :
+                'There are no published locations in this snapshot. Locations appear after staff approve a field report and a location for public use.' %>
+        </p>
+        <nav class="impact-pagination" data-directory-pagination aria-label="Location pages" hidden>
+            <button class="button" type="button" data-directory-prev disabled>← Previous</button>
+            <span data-directory-page>Page 1</span>
+            <button class="button dark" type="button" data-directory-next disabled>Next →</button>
+        </nav>
+    </section>
+
+    <% if (items.length) { %>
+        <section class="impact-stories" aria-labelledby="stories-title">
+            <h2 id="stories-title">From these locations</h2>
+            <%- include('partials/media') %>
+        </section>
+    <% } %>
+</div>
+<script defer src="/field-gallery.js"></script>
+<%- include('partials/footer') %>

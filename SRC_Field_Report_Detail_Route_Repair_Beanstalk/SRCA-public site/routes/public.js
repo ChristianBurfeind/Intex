@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const db = require("../lib/db");
 const data = require("../lib/public-data");
 const content = require("../lib/content");
+const officeContact = require("../lib/office-contact");
 const forms = require("../lib/forms");
 const submissions = require("../lib/submissions");
 const email = require("../lib/email");
@@ -69,6 +70,15 @@ router.use((req, res, next) => {
                 : null;
         },
     });
+    next();
+});
+// All public HTML pages (including team forms and confirmation pages) use the
+// same published contact details. Load them once per request, including for
+// error pages returned by the media and document routes.
+router.use(async (req, res, next) => {
+    res.locals.office = await officeContact.publishedOffice(db);
+    if (!/^\/(media|documents)\//.test(req.path))
+        res.set("Cache-Control", "no-store");
     next();
 });
 async function page(res, slug, view, title, props = {}) {
@@ -156,6 +166,7 @@ router.get(["/businesses/:ref", "/projects/:ref"], async (req, res) => {
         Boolean(w.business_ref) === req.path.startsWith("/businesses/"));
     if (!item)
         return notFound(res);
+    res.set("Cache-Control", "no-store");
     await page(res, req.path.slice(1), "project", item.name, {
         item,
         media: await data.assets(item.work_ref),
@@ -177,15 +188,16 @@ const { photoKey, readPhoto } = require("../../SRCA_Field_App/report-revisions")
 
 // Check current publication eligibility before retrieving media.
 router.get("/media/:ref", async (req, res) => {
+    res.set("Cache-Control", "private, no-store");
     const photo = await data.photo(req.params.ref);
     if (!photo)
         return notFound(res);
-    if (process.env.S3_BUCKET && photoKey(photo.storage_key, photo.client_submission_uuid)) {
+    if (photoKey(photo.storage_key, photo.client_submission_uuid)) {
         try {
             const bytes = await readPhoto(photo.storage_key, photo.client_submission_uuid);
             return res.set("Cache-Control", "private, no-store").type("jpeg").send(bytes);
         } catch (error) {
-            if (error.name === "NoSuchKey" || error.$metadata?.httpStatusCode === 404)
+            if (error.name === "NoSuchKey" || error.code === "ENOENT" || error.$metadata?.httpStatusCode === 404)
                 return notFound(res);
             throw error;
         }

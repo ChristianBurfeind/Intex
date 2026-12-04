@@ -1,3 +1,4 @@
+-- Create the shared persistent Cognito session storage used by the integrated application.
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS srca.cognito_sessions (

@@ -2,6 +2,7 @@
 (() => {
   const PAGE_SIZE = 25;
   const setups = new WeakMap();
+  // Attach pagination once per table and retain independent state for each table.
   function setup(table) {
     if (setups.has(table) || !table.tBodies.length) return;
     const wrap = table.closest('.table-scroll');

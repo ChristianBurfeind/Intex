@@ -13,6 +13,7 @@ function updateFields(){
   document.querySelector('#description-label').textContent=business?'What the business does':'Project overview';
 }
 form.elements.kind.addEventListener('change',updateFields);
+// Send catalog requests to the staff endpoint for project and business management.
 async function request(path,method='GET',data){
   const response=await fetch(path,{method,headers:{'Content-Type':'application/json'},...(data!==undefined?{body:JSON.stringify(data)}:{})});
   if(response.status===401){location.assign('/staff-login');throw Error('Please sign in again.');}

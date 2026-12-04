@@ -3,6 +3,7 @@ const form = document.querySelector('#staff-form');
 const rows = document.querySelector('#staff-rows');
 const feedback = document.querySelector('#staff-feedback');
 const save = form.querySelector('button');
+// Send staff account management requests to the administrative API.
 async function request(method, data) {
     const response = await fetch('/api/staff', {
         method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)

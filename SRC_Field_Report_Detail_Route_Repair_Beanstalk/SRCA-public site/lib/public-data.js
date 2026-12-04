@@ -14,20 +14,14 @@ const approved = `WITH review_order AS (
   WHERE lower(r.review_status)='approved' AND r.reviewer_ref IS NOT NULL AND r.reviewed_at IS NOT NULL
   ${db.postgres ? "AND (r.version_no=e.current_version_no OR (r.version_no IS NULL AND NOT EXISTS (SELECT 1 FROM entry_versions v WHERE v.entry_ref=e.entry_ref AND v.version_no=e.current_version_no)))" : ""}
 )`;
-const assetPolicy = `lower(m.publication_status)='published'
-  AND EXISTS (SELECT 1 FROM asset_consents c WHERE c.asset_ref=m.asset_ref)
-  AND NOT EXISTS (SELECT 1 FROM asset_consents c WHERE c.asset_ref=m.asset_ref AND c.withdrawn_at IS NOT NULL)
-  AND EXISTS (SELECT 1 FROM approved a WHERE a.entry_ref=m.entry_ref)` + (db.postgres ? `
-  AND (m.asset_type <> 'photo' OR NOT EXISTS (
-    SELECT 1 FROM field_entries e JOIN entry_versions v
-      ON v.entry_ref=e.entry_ref AND v.version_no=e.current_version_no
-    WHERE e.entry_ref=m.entry_ref
-  ) OR EXISTS (
-    SELECT 1 FROM field_entries e JOIN entry_versions v
-      ON v.entry_ref=e.entry_ref AND v.version_no=e.current_version_no
-    CROSS JOIN LATERAL jsonb_array_elements(COALESCE(v.version_payload->'photos','[]'::jsonb)) ph
-    WHERE e.entry_ref=m.entry_ref AND ph->>'storageKey'=m.storage_key
-  ))` : '');
+// The approval inventory and every public image request use the same policy.
+const { hasConsent, notWithdrawn, photoEligibility } = require('./photo-publication-policy');
+const consentPolicy = `${notWithdrawn} AND ${hasConsent}
+    AND EXISTS (SELECT 1 FROM approved a WHERE a.entry_ref=m.entry_ref)`;
+const assetPolicy = `lower(m.publication_status)='published' AND ` + (db.postgres
+    ? `((m.asset_type='photo' AND (${photoEligibility})) OR
+        (m.asset_type<>'photo' AND (${consentPolicy})))`
+    : `(${consentPolicy})`);
 async function workList(before) {
     return db.all(approved +
         `, totals AS (
@@ -147,6 +141,7 @@ async function lists() {
 const timeNow = () => new Date().toISOString();
 const openWhere = "lower(status)='open' AND deadline>?";
 module.exports = {
+    approved,
     workList,
     mapWorkList,
     assets,

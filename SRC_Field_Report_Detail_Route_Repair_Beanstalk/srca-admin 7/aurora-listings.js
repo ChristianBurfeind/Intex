@@ -3,6 +3,7 @@ const db = require('../SRCA-public site/lib/db');
 const { randomUUID } = require('node:crypto');
 const valid = (s, max) => typeof s === 'string' && !!s.trim() && s.trim().length <= max;
 const fail = (status, error) => Object.assign(new Error(error), { status });
+// Read the shared work catalog and pillar options together; a business row identifies business work.
 async function catalog() {
   const [entries, pillars] = await Promise.all([
     db.all(`SELECT w.work_ref AS id,w.name,w.description,w.location_label AS location,w.pillar_code AS pillar,
@@ -12,6 +13,7 @@ async function catalog() {
   ]);
   return { entries: entries.map(x => ({ ...x, kind: x.business_ref ? 'businesses':'projects' })), pillars };
 }
+// Validate the requested catalog action before opening a transaction that changes shared work data.
 async function mutate(id, action, data) {
   if (!['create','edit','publish','archive','restore'].includes(action)) throw fail(400,'Invalid action');
   if (action === 'create' || action === 'edit') {

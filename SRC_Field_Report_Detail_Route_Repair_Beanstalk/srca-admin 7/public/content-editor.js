@@ -15,7 +15,14 @@ const selectors = {
  home: {headline:'.hero-text h1', mission:'.mission .intro', education:'.pillar-section .pillars article:nth-child(1) p', basicNeeds:'.pillar-section .pillars article:nth-child(2) p', jobCreation:'.pillar-section .pillars article:nth-child(3) p', photo:'.hero-art',communityPhoto:'.home-community-photo img'},
  about: {intro:'.pagehead .wrap > p', history:'.sections .split > div > p:not(.eyebrow)', photo:'.founders-photo'},
  'our-work': {intro:'.pagehead .wrap > p'}, 'impact-map': {intro:'.pagehead .wrap > p'},
- contact:{intro:'.pagehead .wrap > p',officeAddress:'.contact-detail address',officeEmail:'.contact-detail a[href^="mailto:"]',officePhone1:'.contact-detail a[href^="tel:"]:first-of-type',officePhone2:'.contact-detail a[href^="tel:"]:last-of-type'}, accountability:{intro:'.pagehead .wrap > p',funding:'.sections .split > div > p:nth-of-type(1)',oversight:'.sections .split > div > p:nth-of-type(2)'},
+ contact: {
+    intro: '.pagehead .wrap > p',
+    officeAddress: '[data-office-field="officeAddress"]',
+    officeEmail: '[data-office-field="officeEmail"]',
+    officePhone1: '[data-office-field="officePhone1"]',
+    officePhone2: '[data-office-field="officePhone2"]',
+    officeHours: '[data-office-field="officeHours"]',
+ }, accountability:{intro:'.pagehead .wrap > p',funding:'.sections .split > div > p:nth-of-type(1)',oversight:'.sections .split > div > p:nth-of-type(2)'},
  businesses:{intro:'.pagehead .wrap > p',businessHeading:'.sections section h2',businessBody:'.sections section p:nth-of-type(1)',businessNote:'.sections section p:nth-of-type(2)',photo:'.editor-featured-photo'},
  'university-projects':{intro:'.pagehead .wrap > p',processHeading:'.sections section:last-child h2',processIntro:'.sections section:last-child .steps li:last-child',photo:'.editor-featured-photo'},
  'get-involved':{intro:'.pagehead .wrap > p'},
@@ -23,22 +30,37 @@ const selectors = {
  privacy:{intro:'.pagehead .wrap > p',privacyContact:'.sections section:nth-of-type(1) p',privacyPhotos:'.sections section:nth-of-type(2) p',privacyCookies:'.sections section:nth-of-type(3) p'}
 };
 let previewReady = false;
+// Each contact field appears twice on the Contact preview (body and footer).
+// Update all matching nodes while leaving other page selectors unchanged.
 function syncPreview() {
- if (!previewReady) return;
- const doc = preview.contentDocument;
- if (!doc) return;
- for (const [name, selector] of Object.entries(selectors[page] || {})) {
-   const node = doc.querySelector(selector), input = form.elements.namedItem(name);
-   if (!node || !input) continue;
-   node.dataset.srcaEditable = name;
-   if(!node.dataset.srcaOriginalSrc && node.tagName === 'IMG') node.dataset.srcaOriginalSrc=node.getAttribute('src')||'';
-   node.style.outline = '2px dashed #16826b';
-   node.style.outlineOffset = '4px';
-   node.style.cursor = 'pointer';
-   node.title = 'Click to edit ' + (fields[name] || name);
-   if (!['photo','communityPhoto'].includes(name)) {node.textContent = input.value; if(name==='officeEmail')node.href='mailto:'+input.value; if(name==='officePhone1'||name==='officePhone2')node.href='tel:'+input.value.replace(/[^+0-9]/g,'');}
-   else {const source=photoUrl(input.value); node.src=source || node.dataset.srcaOriginalSrc || node.src;}
- }
+    if (!previewReady) return;
+    const doc = preview.contentDocument;
+    if (!doc) return;
+    for (const [name, selector] of Object.entries(selectors[page] || {})) {
+        const input = form.elements.namedItem(name);
+        if (!input) continue;
+        const nodes = page === 'contact' && name.startsWith('office')
+            ? doc.querySelectorAll(selector) : [doc.querySelector(selector)];
+        for (const node of nodes) {
+            if (!node) continue;
+            node.dataset.srcaEditable = name;
+            if (!node.dataset.srcaOriginalSrc && node.tagName === 'IMG')
+                node.dataset.srcaOriginalSrc = node.getAttribute('src') || '';
+            node.style.outline = '2px dashed #16826b';
+            node.style.outlineOffset = '4px';
+            node.style.cursor = 'pointer';
+            node.title = 'Click to edit ' + (fields[name] || name);
+            if (!['photo', 'communityPhoto'].includes(name)) {
+                node.textContent = input.value;
+                if (name === 'officeEmail') node.href = 'mailto:' + input.value;
+                if (name === 'officePhone1' || name === 'officePhone2')
+                    node.href = 'tel:' + input.value.replace(/[^+0-9]/g, '');
+            } else {
+                const source = photoUrl(input.value);
+                node.src = source || node.dataset.srcaOriginalSrc || node.src;
+            }
+        }
+    }
 }
 preview.addEventListener('load', () => {
  previewReady = true;
@@ -54,6 +76,7 @@ preview.addEventListener('load', () => {
    // Keep native details/summary interactions working, including the Explore dropdown.
    // Page links switch editor tabs; other links and actions cannot mutate the public site in preview.
    doc.addEventListener('click', event => {
+     if (event.target.closest('[data-srca-editable]')) return;
      const link=event.target.closest('a');
      if(link){event.preventDefault();event.stopPropagation();
        const dest=new URL(link.href,location.origin);
@@ -72,7 +95,7 @@ inputs.addEventListener('change', syncPreview);
 const fields = {
     headline: 'Headline', mission: 'Mission', education: 'Education description',
     basicNeeds: 'Basic needs description', jobCreation: 'Job creation description',
-    intro: 'Page introduction', officeAddress:'Office mailing and street address',officeEmail:'Office email',officePhone1:'Primary phone',officePhone2:'Secondary phone', history: 'Organization history', photo: 'Featured photo', communityPhoto:'Community photo', funding:'Where the money goes',oversight:'Funding and reporting',businessHeading:'Business section heading',businessBody:'Business section description',businessNote:'Business partnership message',processHeading:'University project process heading',processIntro:'Milestone reporting description',formHeading:'Inquiry form heading',formHelp:'Inquiry form instructions',privacyContact:'Privacy: contact information',privacyPhotos:'Privacy: photos and locations',privacyCookies:'Privacy: cookies',
+    intro: 'Page introduction', officeAddress:'Office mailing and street address',officeEmail:'Office email',officePhone1:'Primary phone',officePhone2:'Secondary phone', officeHours:'Business hours (include local time zone)', history: 'Organization history', photo: 'Featured photo', communityPhoto:'Community photo', funding:'Where the money goes',oversight:'Funding and reporting',businessHeading:'Business section heading',businessBody:'Business section description',businessNote:'Business partnership message',processHeading:'University project process heading',processIntro:'Milestone reporting description',formHeading:'Inquiry form heading',formHelp:'Inquiry form instructions',privacyContact:'Privacy: contact information',privacyPhotos:'Privacy: photos and locations',privacyCookies:'Privacy: cookies',
     photoAlt: 'Featured photo description for screen readers',communityPhotoAlt:'Community photo description for screen readers',
 };
 let page = 'home';
@@ -80,6 +103,7 @@ let revision;
 let requestId = 0;
 let editable = false;
 let saving = false;
+// Send editor API requests to load or save the selected website content.
 async function request(path, method, data) {
     const response = await fetch(path, {
         method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)

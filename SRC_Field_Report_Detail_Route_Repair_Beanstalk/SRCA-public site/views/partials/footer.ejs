@@ -1,4 +1,4 @@
-<%# Shared contact details, business hours and footer navigation.
+<%# Use shared published office details so every page reflects the same Contact revision. %><%# Shared contact details, business hours and footer navigation.
 %><% const extraSections = cms.sections.filter(section => !section.section_key?.startsWith('editor-') && !(pathName === '/' && section.section_key?.startsWith('home-')) && !(pathName === '/about' && /^our\s+history\s*$/i.test((section.heading || '').trim()))); %>
 <% if(extraSections.length){ %><section class="wrap sections"><% for(const s of extraSections){ %><article><% if(s.heading){ %><h2><%= s.heading %></h2><% } %><p class="prose"><%= s.body %></p>
   </article><% } %></section><% } %>
@@ -12,8 +12,13 @@
         alt=""
         width="54"
         height="42"><span>Solomon Rise &amp; Care<small>Association</small></span></a>
-      <p>Unit F, Ace Compound · Kukum Highway<br>Honiara, Solomon Islands<br>PO Box 739 (mailing address)</p>
+      <p class="office-address" data-office-field="officeAddress"><%= office.officeAddress %></p>
       <%- include('office-hours') %>
+      <p class="office-links">
+        <a data-office-field="officeEmail" href="mailto:<%= office.officeEmail %>"><%= office.officeEmail %></a><br>
+        <a data-office-field="officePhone1" href="tel:<%= office.officePhone1.replace(/[^+0-9]/g, '') %>"><%= office.officePhone1 %></a><br>
+        <a data-office-field="officePhone2" href="tel:<%= office.officePhone2.replace(/[^+0-9]/g, '') %>"><%= office.officePhone2 %></a>
+      </p>
     </div>
     <nav aria-label="Footer"><a href="/businesses">Our Businesses</a><a href="/accountability">Accountability</a><a href="/university-projects">University Project Board</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><% if(portal){ %><a href="<%= portal %>">Staff Login</a><% } if(fieldApp){ %><a href="<%= fieldApp %>">Field App</a><% } %></nav>
   </div>

@@ -1,3 +1,2 @@
-<%# Render the works page or partial with the supplied view data.
-%><% if(items.length){ %><ul class="list"><% for(const w of items){ %><li><a href="/<%= w.business_ref?'businesses':'projects' %>/<%= href(w.work_ref) %>"><strong><%= w.name %></strong><span><%= w.location_label||w.pillar_name %> →</span></a>
+<%# Render linked work items using their project/business reference; show the supplied empty-state message when none exist. %><% if(items.length){ %><ul class="list"><% for(const w of items){ %><li><a href="/<%= w.business_ref?'businesses':'projects' %>/<%= href(w.work_ref) %>"><strong><%= w.name %></strong><span><%= w.location_label||w.pillar_name %> →</span></a>
     </li><% } %></ul><% }else{ %><p class="notice"><%= empty %></p><% } %>

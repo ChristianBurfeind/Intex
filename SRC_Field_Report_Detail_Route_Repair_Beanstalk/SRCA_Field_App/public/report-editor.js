@@ -3,6 +3,7 @@
 /* Shared, DOM-based report viewer and correction form. Never interpret report text as HTML. */
 (function(root) {
     'use strict';
+    // Create a DOM element and populate text through DOM properties rather than HTML interpolation.
     function node(tag, text, parent) {
         const el = document.createElement(tag);
         if (text != null)

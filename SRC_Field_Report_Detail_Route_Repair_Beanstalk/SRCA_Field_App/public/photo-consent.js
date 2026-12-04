@@ -13,9 +13,11 @@
     const maxNameLength = 200;
     const validName = value => typeof value === 'string' &&
         value.trim().length > 0 && value.length <= maxNameLength;
+    // Check the timestamp format before accepting consent evidence.
     function validTimestamp(value) {
         return typeof value === 'string' && Number.isFinite(Date.parse(value));
     }
+    // Check the supported photo data format before submission.
     function validPhotoData(value) {
         return typeof value === 'string' && value.length <= 600000 &&
             /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(value);
