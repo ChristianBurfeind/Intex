@@ -161,12 +161,12 @@ app.get('/api/my-reports', auth, reportRoute(async (req, res) => {
 }));
 // Return the authorized report detail and version history for the selected ID.
 app.get('/api/report-detail', auth, reportRoute(async (req, res) => {
-    const ref = await ownedRef(req.query.id, req.user.staff_ref);
+    const ref = await ownedRef((req.query?.id ?? new URL(req.originalUrl || req.url, "http://localhost").searchParams.get("id")), req.user.staff_ref);
     res.json(await revisions.detail(ref, req.user.staff_ref, true));
 }));
 // Stream a private photo only after report ownership and version access are checked.
 app.get('/api/report-photo', auth, reportRoute(async (req, res) => {
-    const ref = await ownedRef(req.query.id, req.user.staff_ref);
+    const ref = await ownedRef((req.query?.id ?? new URL(req.originalUrl || req.url, "http://localhost").searchParams.get("id")), req.user.staff_ref);
     const version = Number(req.query.version), index = Number(req.query.index);
     if (!Number.isSafeInteger(version) || version < 1 || !Number.isInteger(index) || index < 0 || index > 4) {
         return res.status(400).json({ error: 'Invalid photo reference.' });
@@ -393,7 +393,7 @@ app.get('/api/review', auth, route(async (req, res) => {
 }));
 app.use(express.static(require('path').join(__dirname, 'public')));
 app.use((e, req, res, next) => {
-    console.error('[field app]', req.method, req.path, e.message);
+    console.error('[field app]', req.method, req.path, e.stack || e.message);
     if (req.method === 'GET') {
         const forbidden = e.code === '42501';
         return res.status(forbidden ? 403 : 500).json({
