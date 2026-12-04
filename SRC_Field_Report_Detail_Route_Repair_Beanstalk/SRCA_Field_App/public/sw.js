@@ -2,7 +2,7 @@
 // across cache upgrades.
 // Change the shell version when client assets change. The IndexedDB database
 // is separate from Cache Storage and is never deleted by this service worker.
-const CACHE = 'src-field-v21:' + self.registration.scope;
+const CACHE = 'src-field-v22:' + self.registration.scope;
 const assets = [
     '/', '/index.html', '/app.js', '/report-fields.js', '/photo-consent.js', '/report-editor.js',
     '/style.css', '/logo.svg', '/full.svg', '/manifest.json', '/icon-192.png', '/icon-512.png'

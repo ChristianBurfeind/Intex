@@ -264,9 +264,9 @@ async function handleAdmin(req, res) {
                                 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
                             return res.end(asset.bytes);
                         }
-                        const serveFile = require('../SRCA-public site/lib/files');
-                        return await serveFile(res, 'media', asset.legacyKey,
-                            /^[\w ./-]+\.(webp|png|jpe?g)$/i, () => json(404, { error: 'Photo unavailable.' }));
+                        const legacy = await require('../SRCA-public site/lib/photo-storage-check')(asset.legacyKey, true);
+                        res.writeHead(200, { 'Content-Type': legacy.type, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+                        return res.end(legacy.bytes);
                     }
                     return json(200, { photos: await photoPublication.list(), readOnly: false });
                 }
@@ -278,6 +278,9 @@ async function handleAdmin(req, res) {
                 }
                 return json(405, { error: 'Method not supported.' });
             } catch (error) {
+                // Missing individual images must not be counted as application outages.
+                if (!res.headersSent && (error.status === 404 || error.code === 'ENOENT' || error.name === 'NoSuchKey'))
+                    return json(404, { error: 'Photo unavailable.' });
                 console.error('[public-photos] Request failed:', error.code || error.name);
                 if (res.headersSent) return res.destroy(error);
                 return json(error.status || 503, { error: 'Photo request failed. Check storage, database permissions or application logs.' });

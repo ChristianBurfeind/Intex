@@ -110,6 +110,12 @@ async function readPhoto(key, id) {
             }
             return Buffer.concat(chunks);
         }
+        catch (error) {
+            // A missing historical object is a normal not-found response, not a service outage.
+            if (error.name === "NoSuchKey" || error.code === "NoSuchKey")
+                throw fault(404, "Photo unavailable in storage.");
+            throw error;
+        }
         finally {
             client.destroy();
         }
@@ -117,9 +123,14 @@ async function readPhoto(key, id) {
     if (process.env.NODE_ENV === 'production')
         throw fault(503, 'Private photo storage is unavailable.');
     const filename = path.join(__dirname, 'private-media', key);
-    if ((await fs.stat(filename)).size > 450000)
-        throw fault(413, 'Photo exceeds the stored size limit.');
-    return fs.readFile(filename);
+    try {
+        if ((await fs.stat(filename)).size > 450000)
+            throw fault(413, 'Photo exceeds the stored size limit.');
+        return await fs.readFile(filename);
+    } catch (error) {
+        if (error.code === "ENOENT") throw fault(404, "Photo unavailable in storage.");
+        throw error;
+    }
 }
 // A sanitized version response contains consent metadata but no storage keys,
 // raw image bytes, submission hashes or internal retry identifiers.
@@ -165,8 +176,10 @@ function createService(db, loadPhoto = readPhoto) {
         return db.all(`SELECT e.entry_ref, e.client_submission_uuid AS id, e.visit_date::text AS visit_date,
             e.recorded_by, e.current_version_no, w.name AS project, e.entry_type, e.note,
             p.people_served, r.review_no, r.review_status, s.sync_status,
-            v.version_payload->>'category' AS category
+            v.version_payload->>'category' AS category,
+            CASE WHEN b.work_ref IS NULL THEN 'Project' ELSE 'Business' END AS work_type
             FROM field_entries e JOIN work_items w USING(work_ref)
+            LEFT JOIN businesses b USING(work_ref)
             JOIN field_sync_status s USING(entry_ref) LEFT JOIN people_counts p USING(entry_ref)
             LEFT JOIN entry_versions v ON v.entry_ref=e.entry_ref AND v.version_no=e.current_version_no
             LEFT JOIN LATERAL (SELECT review_no, review_status FROM entry_reviews
