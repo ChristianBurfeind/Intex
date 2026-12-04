@@ -1,4 +1,4 @@
-<%# Public photos only: data.assets already enforces publication, consent, and report approval. %>
+<%# Render approved public media and its gallery controls; eligibility is enforced by the server. %><%# Public photos only: data.assets already enforces publication, consent, and report approval. %>
 <% const galleryPhotos=(media||[]).filter(a=>a.asset_type.toLowerCase()==='photo'); %>
 <% const stories=(media||[]).filter(a=>a.asset_type.toLowerCase()==='story'); %>
 <% if(galleryPhotos.length){ %>

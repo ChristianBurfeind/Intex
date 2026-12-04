@@ -68,6 +68,7 @@ async function refreshReviewStatuses() {
             reviewStatuses.set(id, status);
     }
 }
+// Derive a display label for the saved report without changing its stored data.
 function recordLabel(record) {
     if (record.status !== 'sent')
         return record.status;
@@ -78,6 +79,7 @@ function recordLabel(record) {
         return 'Rejected';
     return 'Sent for review';
 }
+// Refresh the visible connection indicator for the field worker.
 function connection() {
     const el = document.querySelector('#connection');
     el.className = navigator.onLine ? '' : 'offline';
@@ -491,6 +493,7 @@ async function openRecord(local, remote) {
             node('p', 'Conflicting versions are preserved. An administrator must choose the version to review.', main);
     }
 }
+// Build the report form for the selected work item, optionally restoring an existing local draft.
 function record(kind, selectedId, existing = null) {
     const choices = projects.filter(item => item.type === kind);
     const label = kind === 'Business' ? 'business' : 'project';

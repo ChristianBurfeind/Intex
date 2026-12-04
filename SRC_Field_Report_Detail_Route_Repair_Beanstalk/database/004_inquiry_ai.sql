@@ -1,3 +1,5 @@
+-- Store AI-generated inquiry suggestions separately from staff review decisions.
+-- Review records retain the suggestion and decision together with the reviewing staff account.
 CREATE TABLE IF NOT EXISTS inquiry_ai (
   inquiry_ref text PRIMARY KEY REFERENCES inquiries(inquiry_ref),
   suggestion jsonb NOT NULL,

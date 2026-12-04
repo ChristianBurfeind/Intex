@@ -1,1 +1,46 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Public Photo Approval | SR&C</title><link rel="stylesheet" href="/style.css"><script defer src="/public-photos.js"></script></head><body class="field-review-page"><header class="top"><a href="/admin"><img src="/logo.png" alt="Solomon Rise & Care Association"></a><a class="back-link" href="/admin">Back</a></header><section class="banner"><div class="wrap"><h1>Public Photo Approval</h1><p>Review photographs from approved field reports. Photos stay private until you explicitly publish them.</p></div></section><div class="layout"><!-- STAFF_NAV --><main><section class="card"><h2>Eligible field photographs</h2><p>Publishing a photo makes it visible on the corresponding public project or business page. Unpublishing removes it from the public gallery.</p><p id="photo-status" role="status" aria-live="polite">Loading photos...</p><div id="photo-list" class="approval-grid"></div></section></main></div></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Public Photo Approval | SR&C</title>
+    <link rel="stylesheet" href="/style.css">
+    <script defer src="/admin/public-photos.js"></script>
+</head>
+<body class="field-review-page">
+    <header class="top">
+        <a href="/admin"><img src="/logo.png" alt="Solomon Rise &amp; Care Association"></a>
+        <a class="back-link" href="/admin">Back</a>
+    </header>
+    <section class="banner">
+        <div class="wrap">
+            <h1>Public Photo Approval</h1>
+            <p>Organize field report photos and choose which may appear publicly.</p>
+        </div>
+    </section>
+    <div class="layout">
+        <!-- STAFF_NAV -->
+        <main>
+            <section class="card details">
+                <h2>Field photographs</h2>
+                <p>All stored field photos remain in the organization's records. Only eligible photos
+                    you explicitly approve appear on their corresponding public project or business page.</p>
+                <p>Remove from public website keeps a photo private. Record consent withdrawal also
+                    prevents future publication of that photo.</p>
+                <div class="photo-filters">
+                    <label>Type <select id="photo-type"><option value="all">All projects and businesses</option>
+                        <option value="Project">Projects</option><option value="Business">Businesses</option></select></label>
+                    <label>Publication <select id="photo-filter"><option value="all">All photos</option>
+                        <option value="eligible">Ready to approve</option><option value="public">Public</option>
+                        <option value="private">Private / not eligible</option><option value="withdrawn">Consent withdrawn</option></select></label>
+                    <label>Search by name <input id="photo-search" type="search" placeholder="Project or business"></label>
+                    <button id="photo-refresh" type="button">Refresh photos</button>
+                </div>
+                <p id="photo-status" role="status" aria-live="polite">Loading photos...</p>
+                <noscript>Enable JavaScript to manage field photo publication.</noscript>
+                <div id="photo-list"></div>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

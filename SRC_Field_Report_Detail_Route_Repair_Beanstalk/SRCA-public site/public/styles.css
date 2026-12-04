@@ -1621,3 +1621,348 @@ footer {
 .leaflet-map .leaflet-tooltip { background: #fff; color: #173a36; border: 1px solid #8ea99b; border-radius: 7px; box-shadow: 0 3px 12px #0004; padding: 7px 11px; font-weight: 650; white-space: normal; max-width: 260px; line-height: 1.4; }
 .leaflet-map .leaflet-popup-content-wrapper { text-align: left; padding: 8px; border: 1px solid #a5bdb0; }
 .contact-detail address { white-space: pre-line; }
+
+/* Preserve the editor's line breaks in the shared address and business hours. */
+.office-address,
+.office-hours {
+    white-space: pre-line;
+}
+
+.foot .office-links {
+    overflow-wrap: anywhere;
+}
+
+/* Dedicated Impact Map page: comparison, map, directory, and stories have
+   independent spacing. Keep the shared home-page map styles unchanged. */
+.impact-page {
+    display: grid;
+    gap: clamp(2.75rem, 5vw, 4.5rem);
+    padding-block: clamp(2rem, 5vw, 4rem);
+}
+
+.impact-page > section + section {
+    margin-top: 0;
+}
+
+.impact-page .impact-section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1.25rem 2rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+}
+
+.impact-section-heading h2 {
+    margin-bottom: .35em;
+}
+
+.impact-section-heading p,
+.impact-note,
+.impact-stat-date,
+.impact-latest {
+    color: var(--muted);
+}
+
+.impact-year-form label {
+    display: block;
+    font-weight: 700;
+    margin-bottom: .35rem;
+}
+
+.impact-year-controls {
+    display: flex;
+    align-items: stretch;
+    gap: .65rem;
+    flex-wrap: wrap;
+}
+
+.impact-year-controls input {
+    width: 6.5rem;
+    min-height: 44px;
+    padding: .5rem .65rem;
+    border: 1px solid #a8bdb2;
+    border-radius: 7px;
+    background: #fffefa;
+    color: var(--ink);
+}
+
+.impact-comparison-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.2rem;
+}
+
+.impact-stat-card {
+    padding: clamp(1rem, 2.5vw, 1.75rem);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fffefa;
+    min-width: 0;
+}
+
+.impact-stat-card.is-selected {
+    border-color: #6e9d87;
+    background: #e7efe7;
+}
+
+.impact-stat-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+}
+
+.impact-stat-heading h3 {
+    margin: 0;
+    font-size: 1.85rem;
+}
+
+.impact-current {
+    font-size: .8rem;
+    font-weight: 700;
+    color: var(--green);
+    border: 1px solid #9ab8a8;
+    border-radius: 999px;
+    padding: .2rem .65rem;
+}
+
+.impact-stat-date {
+    margin-top: .35rem;
+    font-size: .92rem;
+}
+
+.impact-stat-values {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem 1.5rem;
+    margin: 1.25rem 0 0;
+}
+
+.impact-stat-values div {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    min-width: 0;
+}
+
+.impact-stat-values dt {
+    font-size: .88rem;
+    color: var(--muted);
+}
+
+.impact-stat-values dd {
+    margin: 0;
+    font: 500 clamp(1.8rem, 4vw, 2.75rem)/1.1 var(--serif);
+    color: var(--deep);
+    overflow-wrap: anywhere;
+}
+
+.impact-latest {
+    margin-top: 1rem;
+    font-size: .85rem;
+}
+
+.impact-page .impact-note {
+    margin-top: 1rem;
+    max-width: 85ch;
+    font-size: .92rem;
+}
+
+.impact-comparison > .notice {
+    margin-top: 1rem;
+}
+
+.impact-snapshot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+    padding: .3rem;
+    background: #e7efe7;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+
+.impact-page .fullmap {
+    max-width: none;
+    width: 100%;
+}
+
+.impact-page .map-filters {
+    padding: 1.15rem 1.25rem;
+    gap: .85rem 1rem;
+}
+
+.impact-page .map-filters select {
+    padding: .55rem .7rem;
+    border: 1px solid #a8bdb2;
+    border-radius: 7px;
+    color: var(--ink);
+    background: #fffefa;
+}
+
+.impact-page .map-filters p {
+    color: var(--muted);
+}
+
+.impact-page .map-legend {
+    margin: 0;
+    padding: .7rem 1.25rem;
+    border-top: 1px solid #b2c9bd;
+}
+
+.impact-page .leaflet-map {
+    height: clamp(390px, 46vw, 560px);
+    min-height: 0;
+    border-radius: 0;
+}
+
+.impact-page .map-status,
+.impact-page .map-background-status {
+    padding-inline: 1.25rem;
+}
+
+.impact-directory-count {
+    font-size: .92rem;
+    font-weight: 650;
+}
+
+.impact-location-grid {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .85rem 1rem;
+}
+
+.impact-location-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "kind arrow" "name arrow" "place arrow";
+    gap: .25rem .8rem;
+    padding: 1rem 1.15rem;
+    min-height: 116px;
+    height: 100%;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fffefa;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.impact-location-card:hover {
+    border-color: #6e9d87;
+    background: #edf2e9;
+    text-decoration: none;
+}
+
+.impact-location-kind {
+    grid-area: kind;
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    color: var(--muted);
+    font-size: .78rem;
+    font-weight: 650;
+}
+
+.impact-location-kind .map-legend-dot {
+    flex-shrink: 0;
+    width: 11px;
+    height: 11px;
+}
+
+.impact-location-card strong {
+    grid-area: name;
+    color: var(--green);
+    overflow-wrap: anywhere;
+}
+
+.impact-location-card:hover strong {
+    text-decoration: underline;
+}
+
+.impact-location-place {
+    grid-area: place;
+    color: var(--muted);
+    font-size: .9rem;
+    overflow-wrap: anywhere;
+}
+
+.impact-location-arrow {
+    grid-area: arrow;
+    align-self: center;
+    color: var(--green);
+    font-size: 1.3rem;
+}
+
+.impact-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .75rem 1.25rem;
+    flex-wrap: wrap;
+    margin-top: 1.5rem;
+}
+
+.impact-pagination .button:not(.dark) {
+    border-color: #a8bdb2;
+    background: #fffefa;
+    color: var(--green);
+}
+
+.impact-pagination button:disabled {
+    opacity: .48;
+    cursor: default;
+}
+
+.impact-pagination span {
+    color: var(--muted);
+    font-weight: 650;
+    font-size: .9rem;
+}
+
+/* Explicitly honor the hidden attribute on elements with custom display rules. */
+.impact-directory [hidden] {
+    display: none !important;
+}
+
+.impact-stories {
+    border-top: 1px solid var(--line);
+    padding-top: 2rem;
+}
+
+@media (max-width: 700px) {
+    .impact-comparison-grid,
+    .impact-location-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .impact-page .impact-section-heading {
+        align-items: flex-start;
+        gap: .85rem;
+    }
+
+    .impact-page .leaflet-map {
+        height: 350px;
+    }
+
+    .impact-page .map-filters {
+        padding: 1rem;
+    }
+
+    .impact-page .map-legend {
+        padding-inline: 1rem;
+    }
+}
+
+@media (max-width: 380px) {
+    .impact-pagination {
+        gap: .5rem;
+    }
+
+    .impact-pagination .button {
+        padding-inline: .75rem;
+    }
+}

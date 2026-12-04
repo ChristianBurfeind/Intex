@@ -15,6 +15,7 @@ if (type) {
     type.addEventListener("change", updateFields);
     updateFields();
 }
+// Close open navigation disclosures with Escape and return focus to their controls.
 document.addEventListener("keydown", (e) => {
     if (e.key === "Escape")
         document.querySelectorAll("details[open]").forEach((menu) => {
@@ -22,9 +23,20 @@ document.addEventListener("keydown", (e) => {
             menu.querySelector("summary")?.focus();
         });
 });
+// Register the offline shell when the browser supports service workers.
 if ("serviceWorker" in navigator)
     navigator.serviceWorker.register("/sw.js").catch(() => { });
-// Initialize each map independently. Filters affect markers, not public totals.
+// Use one predicate for the map markers and the dedicated page's location directory.
+// Comparison totals remain tied to the selected historical/current snapshot.
+function matchesMapFilters(location, type, category) {
+    const categories = location.categories || [];
+    return (type === "all" || location.type === type) && (
+        category === "all" ||
+        (category === "uncategorized" ? categories.length === 0 : categories.includes(category))
+    );
+}
+
+// Initialize each map independently. The home map has no paginated directory.
 document.querySelectorAll("[data-project-map]").forEach((element) => {
     const container = element.parentElement;
     const status = container.querySelector(".map-status");
@@ -90,16 +102,9 @@ document.querySelectorAll("[data-project-map]").forEach((element) => {
         markers.clearLayers();
         const bounds = [];
         for (const location of locations) {
-            if (typeFilter.value !== "all" && location.type !== typeFilter.value) {
+            if (!matchesMapFilters(location, typeFilter.value, categoryFilter.value))
                 continue;
-            }
             const categories = location.categories || [];
-            const category = categoryFilter.value;
-            if (category === "uncategorized" && categories.length)
-                continue;
-            if (category !== "all" && category !== "uncategorized" &&
-                !categories.includes(category))
-                continue;
             if (location.lat < -12.5 || location.lat > -4 ||
                 location.lon < 154 || location.lon > 171)
                 continue;
@@ -160,6 +165,69 @@ document.querySelectorAll("[data-project-map]").forEach((element) => {
     }
     window.addEventListener("resize", () => map.invalidateSize(false));
 });
+// Paginate the directory, not the geographic overview. Filtering resets to page
+// one; changing pages never removes matching pins from the map.
+document.querySelectorAll("[data-impact-directory]").forEach((directory) => {
+    const pageSize = 10;
+    const page = directory.closest(".impact-page");
+    const type = page.querySelector("[data-map-type]");
+    const category = page.querySelector("[data-map-category]");
+    const knownCategories = new Set(Array.from(category.options, option => option.value));
+    knownCategories.delete("all");
+    knownCategories.delete("uncategorized");
+    const rows = Array.from(directory.querySelectorAll("[data-impact-location]"), element => ({
+        element,
+        type: element.dataset.type,
+        categories: JSON.parse(element.dataset.categories).filter(value => knownCategories.has(value)),
+    }));
+    const count = directory.querySelector("[data-directory-count]");
+    const empty = directory.querySelector("[data-directory-empty]");
+    const pagination = directory.querySelector("[data-directory-pagination]");
+    const previous = directory.querySelector("[data-directory-prev]");
+    const next = directory.querySelector("[data-directory-next]");
+    const pageLabel = directory.querySelector("[data-directory-page]");
+    let current = 1;
+
+    function renderDirectory() {
+        const matching = rows.filter(row => matchesMapFilters(row, type.value, category.value));
+        const pages = Math.max(1, Math.ceil(matching.length / pageSize));
+        current = Math.min(Math.max(current, 1), pages);
+        const start = (current - 1) * pageSize;
+        const visible = new Set(matching.slice(start, start + pageSize));
+        for (const row of rows) {
+            row.element.hidden = !visible.has(row);
+        }
+        count.textContent = matching.length
+            ? `Showing ${start + 1}–${Math.min(start + pageSize, matching.length)} of ${matching.length} locations`
+            : "0 matching locations";
+        empty.hidden = matching.length !== 0;
+        pagination.hidden = pages <= 1;
+        pageLabel.textContent = `Page ${current} of ${pages}`;
+        previous.disabled = current === 1;
+        next.disabled = current === pages;
+    }
+
+    function resetDirectory() {
+        current = 1;
+        renderDirectory();
+    }
+
+    previous.addEventListener("click", () => {
+        current -= 1;
+        renderDirectory();
+    });
+    next.addEventListener("click", () => {
+        current += 1;
+        renderDirectory();
+    });
+    // The directory also works when the external map library is unavailable.
+    type.disabled = false;
+    category.disabled = false;
+    type.addEventListener("change", resetDirectory);
+    category.addEventListener("change", resetDirectory);
+    renderDirectory();
+});
+
 // Native checkboxes use Space; additionally support Enter for keyboard-only visitors.
 document.querySelectorAll('.form input[type="checkbox"]').forEach((checkbox) => {
     checkbox.addEventListener('keydown', (event) => {

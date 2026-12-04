@@ -1,6 +1,7 @@
 // Read and save website editor content in the shared Aurora database.
 const db = require('../SRCA-public site/lib/db');
 const media = require('../SRCA-public site/lib/website-media');
+const officeContact = require('../SRCA-public site/lib/office-contact');
 const homeFields = {
     headline: 'home-headline', mission: 'home-mission', education: 'home-education',
     basicNeeds: 'home-basic-needs', jobCreation: 'home-job-creation',
@@ -27,7 +28,8 @@ function pageFields(slug) {
         return { ...homeFields, ...photoFields, ...communityPhotoFields };
     if (slug === 'about')
         return { intro: 'editor-intro', history: 'editor-history', ...photoFields };
-    if (slug === 'contact') return {intro:'editor-intro',officeAddress:'editor-office-address',officeEmail:'editor-office-email',officePhone1:'editor-office-phone-1',officePhone2:'editor-office-phone-2'};
+    if (slug === 'contact')
+        return { intro: 'editor-intro', ...officeContact.fields };
     if (slug === 'accountability') return {intro:'editor-intro', funding:'editor-funding', oversight:'editor-oversight'};
     if (slug === 'businesses') return {intro:'editor-intro',businessHeading:'editor-business-heading',businessBody:'editor-business-body',businessNote:'editor-business-note',...photoFields};
     if (slug === 'university-projects') return {intro:'editor-intro',processHeading:'editor-process-heading',processIntro:'editor-process-intro',...photoFields};
@@ -53,7 +55,9 @@ async function read(tx = db, slug = 'home') {
     const pillars = Object.fromEntries((await tx.all('SELECT pillar_code, goal FROM pillars')).map(p => [p.pillar_code,
     p.goal]));
     const defaults = {
-        intro: intros[slug], officeAddress:'Unit F, Ace Compound\nKukum Highway, Honiara\nPO Box 739',officeEmail:'solomonriseandcare@gmail.com',officePhone1:'+677 715 0132',officePhone2:'+677 756 6868', history: profile?.history, photo: '', photoAlt: '', communityPhoto:'', communityPhotoAlt:'',
+        intro: intros[slug],
+        ...officeContact.defaults,
+        history: profile?.history, photo: '', photoAlt: '', communityPhoto:'', communityPhotoAlt:'',
         businessHeading:'Building self-reliance through work',businessBody:'SR&C engages local community members in projects that provide both livelihood and service. Practical work and business learning help families build skills and move toward greater self-reliance.',businessNote:'For opportunities to mentor, share expertise or support local livelihoods, get in touch with the association.',
         processHeading:'How projects work',processIntro:'Selected teams receive a private link to submit progress reports. SR&C reviews progress before releasing milestone funding.',
         formHeading:'Send an Inquiry',formHelp:'Fields marked * are required.',

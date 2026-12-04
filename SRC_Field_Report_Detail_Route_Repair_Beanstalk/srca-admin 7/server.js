@@ -235,27 +235,53 @@ async function handleAdmin(req, res) {
             return await auth.handle(req, res, route, body, json);
         }
         if (route === '/admin/public-photos' && req.method === 'GET') {
-            if (!session) { res.writeHead(303,{Location:'/staff-login'}); return res.end(); }
-            res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
-            return res.end(staffPage(fs.readFileSync(path.join(__dirname,'public','public-photos.html'))));
+            if (!session) {
+                res.writeHead(303, { Location: '/staff-login', 'Cache-Control': 'no-store' });
+                return res.end();
+            }
+            if (!canEdit(session)) return json(403, { error: 'Editor access required.' });
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+            return res.end(staffPage(fs.readFileSync(path.join(__dirname, 'public', 'public-photos.html'))));
         }
-        if (route === '/public-photos.js' && req.method === 'GET') {
-            if (!session) return json(401,{error:'Staff sign-in required.'});
-            res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});
-            return res.end(fs.readFileSync(path.join(__dirname,'public','public-photos.js')));
+        // This URL is under /admin so Cognito resolves the staff session before dispatch.
+        if (route === '/admin/public-photos.js' && req.method === 'GET') {
+            if (!session) return json(401, { error: 'Staff sign-in required.' });
+            if (!canEdit(session)) return json(403, { error: 'Editor access required.' });
+            res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+            return res.end(fs.readFileSync(path.join(__dirname, 'public', 'public-photos.js')));
         }
         if (photoApi) {
-            if (!session) return json(401,{error:'Staff sign-in required.'});
-            if (!photoPublication) return json(503,{error:'PostgreSQL is required.'});
-            if (req.method==='GET') {try {return json(200,{photos:await photoPublication.list(),readOnly:!canEdit(session)});} catch(error){console.error('[public-photos] Failed to load:',error);return json(503,{error:'Photo approval data is unavailable. Check the application logs and database permissions.'});}}
-            if (req.method==='POST') {
-                const current=currentSession();
-                if (!canEdit(current)||!current.staffRef) return json(403,{error:'Editor access required.'});
-                const input=await body(req);
-                if (!['publish','unpublish'].includes(input.action)) return json(400,{error:'Invalid action.'});
-                return json(...await photoPublication.setStatus(input.assetRef,input.action==='publish',current.staffRef));
+            if (!session) return json(401, { error: 'Staff sign-in required.' });
+            if (!canEdit(session) || !session.staffRef) return json(403, { error: 'Editor access required.' });
+            if (!photoPublication) return json(503, { error: 'PostgreSQL is required.' });
+            try {
+                if (req.method === 'GET') {
+                    if (url.searchParams.has('asset')) {
+                        const asset = await photoPublication.preview(url.searchParams.get('asset'));
+                        if (!asset) return json(404, { error: 'Photo unavailable.' });
+                        if (asset.bytes) {
+                            res.writeHead(200, { 'Content-Type': 'image/jpeg',
+                                'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' });
+                            return res.end(asset.bytes);
+                        }
+                        const serveFile = require('../SRCA-public site/lib/files');
+                        return await serveFile(res, 'media', asset.legacyKey,
+                            /^[\w ./-]+\.(webp|png|jpe?g)$/i, () => json(404, { error: 'Photo unavailable.' }));
+                    }
+                    return json(200, { photos: await photoPublication.list(), readOnly: false });
+                }
+                if (req.method === 'POST') {
+                    const current = currentSession();
+                    if (!canEdit(current) || !current.staffRef) return json(403, { error: 'Editor access required.' });
+                    const input = await body(req);
+                    return json(...await photoPublication.setStatus(input.assetRef, input.action, current.staffRef));
+                }
+                return json(405, { error: 'Method not supported.' });
+            } catch (error) {
+                console.error('[public-photos] Request failed:', error.code || error.name);
+                if (res.headersSent) return res.destroy(error);
+                return json(error.status || 503, { error: 'Photo request failed. Check storage, database permissions or application logs.' });
             }
-            return json(405,{error:'Method not supported.'});
         }
         if (route === '/admin/field-review' && req.method === 'GET') {
             if (!session) {

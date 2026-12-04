@@ -1,6 +1,2 @@
-<%# Shared office-hours text used on the contact page and footer.
-%><%# Provisional office hours: update here once SRC confirms its schedule. %>
-<p class="office-hours">
-    Monday–Friday, 9 AM–5 PM<br>
-    Solomon Islands local time
-</p>
+<%# Render shared office hours with line breaks preserved from the published editor content. %><%# Shared published office hours; preserve line breaks from the editor. %>
+<p class="office-hours" data-office-field="officeHours"><%= office.officeHours %></p>

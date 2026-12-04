@@ -1,5 +1,4 @@
-<%# Render the project page or partial with the supplied view data.
-%><%- include('partials/header') %><%- include('partials/intro',{section:item.business_ref?'Our businesses':'Our work',lead:item.description}) %><div class="wrap sections">
+<%# Render the selected work item, its approved impact figures and eligible public media. %><%- include('partials/header') %><%- include('partials/intro',{section:item.business_ref?'Our businesses':'Our work',lead:item.description}) %><div class="wrap sections">
   <section>
     <h2><%= item.business_ref?'Business profile':'Project details' %></h2>
     <dl class="facts">

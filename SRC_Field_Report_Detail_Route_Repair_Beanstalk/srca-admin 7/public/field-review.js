@@ -4,6 +4,7 @@ const endpoint = '/api/admin/field-review';
 const list = document.querySelector('#reports');
 const status = document.querySelector('#review-status');
 const { node, button, display, view, edit } = ReportEditor;
+// Request report details or submit a staff review action through the report API.
 async function request(data, query = '') {
     const response = await fetch(endpoint + query, data ? {
         method: 'POST',
@@ -118,4 +119,6 @@ async function open(ref) {
         display(list, report.stories);
     }
 }
-refresh().catch(e => status.textContent = e.message);
+// Allow the private photo inventory to link directly to its originating report.
+const linkedEntry = typeof location !== 'undefined' && new URLSearchParams(location.search).get('entry');
+(linkedEntry ? open(linkedEntry) : refresh()).catch(e => status.textContent = e.message);
