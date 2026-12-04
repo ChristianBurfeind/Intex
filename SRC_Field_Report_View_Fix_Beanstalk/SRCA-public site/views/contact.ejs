@@ -1,0 +1,30 @@
+<%# Render the contact page or partial with the supplied view data.
+%><%- include('partials/header') %>
+<%- include('partials/intro',{section:'Contact',lead:'Contact the association’s office in Honiara.'}) %>
+<% const office=Object.fromEntries(cms.sections.map(s=>[s.section_key,s.body])); const address=office["editor-office-address"] || "Unit F, Ace Compound\nKukum Highway, Honiara\nPO Box 739"; const email=office["editor-office-email"] || "solomonriseandcare@gmail.com"; const phone1=office["editor-office-phone-1"] || "+677 715 0132"; const phone2=office["editor-office-phone-2"] || "+677 756 6868"; %>
+<section class="wrap contact-information" aria-labelledby="contact-office-heading">
+  <div class="contact-info-card">
+    <p class="eyebrow">Solomon Islands</p>
+    <h2 id="contact-office-heading">Honiara Office</h2>
+    <div class="contact-detail-grid">
+      <div class="contact-detail"><h3>Visit or Write</h3><address><%= address %></address>
+        <h3>Business Hours</h3>
+        <%- include('partials/office-hours') %>
+      </div>
+      <div class="contact-detail"><h3>Email</h3><p><a href="mailto:<%= email %>"><%= email %></a></p><h3>Call</h3><p><a href="tel:<%= phone1.replace(/[^+0-9]/g, "") %>"><%= phone1 %></a><br><a href="tel:<%= phone2.replace(/[^+0-9]/g, "") %>"><%= phone2 %></a></p></div>
+    </div>
+  </div>
+  <% if(contacts.length){ %>
+  <div class="contact-people">
+    <h2>Additional Contacts</h2>
+    <% for(const c of contacts){ %>
+      <div class="contact-person">
+        <h3><%= c.first_name %> <%= c.last_name %></h3>
+        <p><%= c.public_role %></p>
+        <a href="mailto:<%= c.public_email %>"><%= c.public_email %></a>
+      </div>
+    <% } %>
+  </div>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

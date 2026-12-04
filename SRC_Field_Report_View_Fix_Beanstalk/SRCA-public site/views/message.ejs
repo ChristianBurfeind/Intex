@@ -1,0 +1,11 @@
+<%# Render the message page or partial with the supplied view data.
+%><%- include('partials/header') %><div class="wrap message">
+    <h1><%= title %></h1>
+    <p><%= message %></p>
+    <div class="buttons"><a
+        href="/"
+        class="button dark">Return home</a><a
+        class="textlink"
+        href="/contact">Contact SR&C</a>
+    </div>
+</div><%- include('partials/footer') %>

@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- Staff report review workspace; the server inserts role-aware navigation. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Field Reports | SR&C Admin Portal</title>
+  <link
+      rel="stylesheet"
+      href="/style.css"><script defer src="/report-fields.js"></script><script defer src="/report-editor.js"></script><script defer src="/field-review.js"></script>
+</head>
+<body class="field-review-page">
+  <header class="top"><a href="/admin"><img
+      src="/logo.png"
+      alt="Solomon Rise &amp; Care Association"></a><a
+      class="back-link"
+      href="/admin">Back</a></header>
+  <section class="banner"><div class="wrap">
+    <p>Solomon Rise &amp; Care Association</p>
+    <h1>Field Reports</h1>
+    <div>Review field submissions before their results appear on the public website.</div>
+  </div></section>
+  <div class="layout">
+    <!-- STAFF_NAV -->
+    <main>
+      <section class="card review-workspace" aria-labelledby="review-heading">
+        <h2 id="review-heading">All reports</h2>
+        <p id="review-status" role="status">Loading reports.</p>
+        <div id="reports" class="review-reports"></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

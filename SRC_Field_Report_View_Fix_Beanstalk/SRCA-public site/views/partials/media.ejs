@@ -1,0 +1,14 @@
+<%# Public photos only: data.assets already enforces publication, consent, and report approval. %>
+<% const galleryPhotos=(media||[]).filter(a=>a.asset_type.toLowerCase()==='photo'); %>
+<% const stories=(media||[]).filter(a=>a.asset_type.toLowerCase()==='story'); %>
+<% if(galleryPhotos.length){ %>
+<section class="field-photo-gallery" aria-label="Project and business photographs" data-field-gallery>
+  <div class="field-gallery-controls"><p class="field-gallery-count" aria-live="polite">Photo 1 of <%= galleryPhotos.length %></p>
+  <% if(galleryPhotos.length>1){ %><div class="field-gallery-buttons"><button type="button" data-gallery-prev aria-label="Previous photo">&#8592; Previous</button><button type="button" data-gallery-next aria-label="Next photo">Next &#8594;</button></div><% } %></div>
+  <div class="field-gallery-track" tabindex="0" aria-label="Photographs; scroll horizontally to browse">
+  <% for(const a of galleryPhotos){ %><figure class="field-gallery-slide"><img loading="lazy" src="/media/<%= href(a.asset_ref) %>" alt="<%= a.alt_text||a.caption||'Field report photograph' %>"><% if(a.caption){ %><figcaption><%= a.caption %></figcaption><% } %></figure><% } %>
+  </div>
+</section>
+<% } %>
+<% for(const a of stories){ %><article class="box"><h3><%= a.caption||'From the field' %></h3><p class="prose"><%= a.story_body %></p></article><% } %>
+<% if(!galleryPhotos.length&&!stories.length){ %><p class="notice">Photos and stories will appear here once approved for public sharing.</p><% } %>

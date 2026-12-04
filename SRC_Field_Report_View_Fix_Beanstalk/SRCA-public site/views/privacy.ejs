@@ -1,0 +1,19 @@
+<%# Render the privacy page or partial with the supplied view data.
+%><%- include('partials/header') %><%- include('partials/intro',{section:'Privacy',lead:'How information submitted through this website is used.'}) %><article class="wrap sections narrow">
+    <section>
+        <h2>When you contact SR&C</h2>
+        <p><%= cms.sections.find(s=>s.section_key==='editor-privacy-contact')?.body || 'SR&C uses your contact details, organization, interests and message to respond and manage your inquiry. Newsletter updates require a separate opt-in. University applications and milestone reports are available to staff who review and administer projects.' %></p>
+    </section>
+    <section>
+        <h2>Photos, stories and locations</h2>
+        <p><%= cms.sections.find(s=>s.section_key==='editor-privacy-photos')?.body || 'Staff review field reports before results appear on the site. SR&C seeks permission before publishing personal stories or photos and requires guardian permission for children. Public maps use locations cleared for sharing.' %></p>
+    </section>
+    <section>
+        <h2>Cookies</h2>
+        <p><%= cms.sections.find(s=>s.section_key==='editor-privacy-cookies')?.body || 'Forms use a temporary cookie to protect submissions. It expires after two hours.' %></p>
+    </section>
+    <section>
+        <h2>Contact and withdrawal</h2>
+        <p>To correct your details, stop receiving updates or withdraw permission for a story or photo, email <a href="mailto:solomonriseandcare@gmail.com">solomonriseandcare@gmail.com</a>.</p>
+    </section>
+</article><%- include('partials/footer') %>

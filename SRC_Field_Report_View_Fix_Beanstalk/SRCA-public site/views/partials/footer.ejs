@@ -1,0 +1,23 @@
+<%# Shared contact details, business hours and footer navigation.
+%><% const extraSections = cms.sections.filter(section => !section.section_key?.startsWith('editor-') && !(pathName === '/' && section.section_key?.startsWith('home-')) && !(pathName === '/about' && /^our\s+history\s*$/i.test((section.heading || '').trim()))); %>
+<% if(extraSections.length){ %><section class="wrap sections"><% for(const s of extraSections){ %><article><% if(s.heading){ %><h2><%= s.heading %></h2><% } %><p class="prose"><%= s.body %></p>
+  </article><% } %></section><% } %>
+</main>
+<footer>
+  <div class="wrap foot">
+    <div><a
+        class="brand"
+        href="/"><img
+        src="/assets/mark.webp"
+        alt=""
+        width="54"
+        height="42"><span>Solomon Rise &amp; Care<small>Association</small></span></a>
+      <p>Unit F, Ace Compound · Kukum Highway<br>Honiara, Solomon Islands<br>PO Box 739 (mailing address)</p>
+      <%- include('office-hours') %>
+    </div>
+    <nav aria-label="Footer"><a href="/businesses">Our Businesses</a><a href="/accountability">Accountability</a><a href="/university-projects">University Project Board</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><% if(portal){ %><a href="<%= portal %>">Staff Login</a><% } if(fieldApp){ %><a href="<%= fieldApp %>">Field App</a><% } %></nav>
+  </div>
+</footer>
+</body>
+
+</html>

@@ -1,0 +1,95 @@
+<!doctype html>
+<!-- Staff CRM workspace, filters, inquiry table and detail dialog. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>SR&C Admin Portal | SR&C</title>
+    <link rel="stylesheet" href="/style.css">
+    <script defer src="/app.js"></script>
+<script defer src="/table-controls.js"></script>
+</head>
+<body>
+    <header class="top">
+        <a href="/">
+            <img src="/logo.png" alt="Solomon Rise & Care Association">
+        </a>
+        <div class="actions">
+            <span class="demo" id="staff-role">Staff workspace</span>
+            <button id="logout">Sign out</button>
+        </div>
+    </header>
+    <section class="banner">
+        <div class="wrap">
+            <p>SOLOMON RISE &amp; CARE ASSOCIATION</p>
+            <h1>SR&C Admin Portal</h1>
+            <div>Manage partners, donors, and inquiries in one place.</div>
+        </div>
+    </section>
+    <div class="layout">
+        <!-- STAFF_NAV -->
+        <main>
+            <!-- CRM summary, filters, and full inquiry table. -->
+            <div class="stats" id="stats"></div>
+            <section class="card workspace">
+                <div class="heading">
+                    <h2>Contacts &amp; inquiries</h2>
+                    <div class="actions">
+                        <a id="export" href="/api/contacts/export" hidden>
+                            Export all contacts to CSV
+                        </a>
+                        <button id="add" class="primary">+ Add contact</button>
+                    </div>
+                </div>
+                <div class="filters">
+                    <label>Search
+                        <input id="search" type="search" placeholder="Name or email">
+                    </label>
+                    <label>Type<select id="type"></select></label>
+                    <label>Status<select id="status"></select></label>
+                    <label>Pillar<select id="pillar"></select></label>
+                    <label>Owner<select id="owner"></select></label>
+                    <button id="reset">Clear filters</button>
+                </div>
+                <div
+                            class="table-scroll"
+                            role="region"
+                            tabindex="0"
+                            aria-label="Inquiry table; scroll horizontally for all fields">
+                    <table id="inquiry-table">
+                        <thead><tr id="columns"></tr></thead>
+                        <tbody id="rows"></tbody>
+                    </table>
+                </div>
+                <p class="count" id="count"></p>
+            </section>
+            <!-- Selecting an inquiry opens its detail and editing panel. -->
+            <div class="lower">
+                <section class="card details" id="detail" aria-label="Selected contact"></section>
+                <section class="card activity">
+                    <h2>Follow-up alerts</h2>
+                    <p>New inquiries are flagged after five weekdays without a recorded status change.</p>
+                    <ul id="alerts"></ul>
+                </section>
+            </div>
+            <p id="feedback" role="status"></p>
+        </main>
+    </div>
+    <!-- The existing standalone demo can still add local contacts. -->
+    <dialog id="contact-dialog">
+        <form id="contact-form">
+            <h2>Add contact</h2>
+            <label>Name or organization<input name="name" required maxlength="120"></label>
+            <label>Email<input name="email" type="email" required maxlength="254"></label>
+            <label>Type<select name="type" required></select></label>
+            <label>Pillar<select name="pillar" required></select></label>
+            <p class="error" role="alert"></p>
+            <div class="actions">
+                <button type="button" id="cancel">Cancel</button>
+                <button class="primary">Save contact</button>
+            </div>
+        </form>
+    </dialog>
+    <footer>Solomon Rise &amp; Care Association <span>SR&C Admin Portal</span></footer>
+</body>
+</html>
