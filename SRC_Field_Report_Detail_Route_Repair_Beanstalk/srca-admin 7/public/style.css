@@ -860,3 +860,22 @@ footer {
 .field-review-page .review-report h4 { margin:0; }
 .field-review-page .approval-bar { padding:1rem; background:#e9f3ec; border:1px solid #a6c6b3; border-radius:10px; align-items:center; }
 .field-review-page .approval-bar strong { flex-basis:100%; }
+
+#staff-form [hidden],
+#staff-invitations[hidden] {
+    display: none;
+}
+
+#invite-form input[type=checkbox] {
+    width: auto;
+}
+
+#invite-form .staff-field-access {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+}
+#invite-form .staff-field-access input {
+    margin: 0;
+    flex: 0 0 auto;
+}
