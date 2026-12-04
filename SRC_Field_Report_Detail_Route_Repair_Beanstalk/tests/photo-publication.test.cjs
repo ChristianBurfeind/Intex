@@ -8,7 +8,7 @@ const policy = require('../SRCA-public site/lib/photo-publication-policy');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 function setup() {
     const calls = [];
-    const state = { eligible: true, withdrawn: false, publication_status: 'draft', staff: true };
+    const state = { eligible: true, withdrawn: false, publication_status: 'draft', staff: true, missing: false };
     const db = { postgres: true, async all(sql, params = []) {
         calls.push({ sql, params });
         if (sql.includes('FROM staff_accounts')) return state.staff ? [{ staff_ref: 'editor' }] : [];
@@ -33,7 +33,7 @@ function setup() {
         if (name.endsWith('/public-data')) return pub.exports;
         if (name.endsWith('/photo-publication-policy')) return policy;
         if (name === 'node:crypto') return require(name);
-        return { photoKey: () => false, readPhoto: async () => Buffer.from('test') };
+        return { photoKey: () => true, readPhoto: async () => { if (state.missing) throw Object.assign(new Error('missing'), {status:404}); return Buffer.from('test'); } };
     } });
     return { svc: mod.exports, pub: pub.exports, calls, state };
 }
@@ -77,4 +77,12 @@ test('admin script URL is within Cognito protected path and public media is not 
     assert.match(read('srca-admin 7/public/public-photos.html'), /src="\/admin\/public-photos\.js"/);
     assert.match(read('srca-admin 7/server.js'), /route === '\/admin\/public-photos\.js'/);
     assert.match(read('SRCA-public site/routes/public.js'), /router.get\("\/media\/:ref", async \(req, res\) => \{\s*res.set\("Cache-Control", "private, no-store"\)/);
+});
+
+test('missing storage blocks publication without altering the private record', async () => {
+    const { svc, state } = setup();
+    state.missing = true;
+    assert.equal((await svc.setStatus('photo-1', 'publish', 'editor'))[0], 409);
+    assert.equal(state.publication_status, 'draft');
+    assert.equal((await svc.setStatus('photo-1', 'withdraw', 'editor'))[0], 200);
 });

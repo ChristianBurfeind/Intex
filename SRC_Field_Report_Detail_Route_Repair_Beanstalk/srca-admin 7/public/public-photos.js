@@ -75,7 +75,15 @@ function card(photo) {
     img.src = `/api/admin/public-photos?asset=${encodeURIComponent(photo.asset_ref)}`;
     img.alt = photo.alt_text || 'Private field report photograph';
     img.loading = 'lazy';
+    // Require a successfully decoded preview before enabling publication.
+    let publishButton;
+    img.addEventListener('load', () => {
+        if (publishButton) publishButton.disabled = busy;
+        state.textContent = reason(photo);
+    });
     img.addEventListener('error', () => {
+        if (publishButton) publishButton.disabled = true;
+        state.textContent = photo.withdrawn ? reason(photo) : 'Photo unavailable — publication disabled';
         img.replaceWith(node('p', 'Photo preview unavailable. The private record is retained.', 'photo-preview-error'));
     });
     const state = node('p', reason(photo), 'photo-state');
@@ -83,7 +91,12 @@ function card(photo) {
     const report = node('a', 'Open field report');
     report.href = `/admin/field-review?entry=${encodeURIComponent(photo.entry_ref)}`;
     const actions = node('div', undefined, 'photo-actions');
-    if (photo.eligible && !isPublic(photo)) actions.append(actionButton(photo, 'publish', 'Approve for public website'));
+    if (photo.eligible && !isPublic(photo)) {
+        publishButton = actionButton(photo, 'publish', 'Approve for public website');
+        publishButton.disabled = true;
+        state.textContent = 'Waiting for photo preview';
+        actions.append(publishButton);
+    }
     if (photo.publication_status === 'published') actions.append(actionButton(photo, 'unpublish', 'Remove from public website'));
     if (!photo.withdrawn) actions.append(actionButton(photo, 'withdraw', 'Record consent withdrawal'));
     article.append(img, state, node('p', `Visit: ${photo.visit_date || 'Not recorded'}`),

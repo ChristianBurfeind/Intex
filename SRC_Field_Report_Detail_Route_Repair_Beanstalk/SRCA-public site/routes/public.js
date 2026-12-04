@@ -197,7 +197,7 @@ router.get("/media/:ref", async (req, res) => {
             const bytes = await readPhoto(photo.storage_key, photo.client_submission_uuid);
             return res.set("Cache-Control", "private, no-store").type("jpeg").send(bytes);
         } catch (error) {
-            if (error.name === "NoSuchKey" || error.code === "ENOENT" || error.$metadata?.httpStatusCode === 404)
+            if (error.status === 404 || error.name === "NoSuchKey" || error.code === "ENOENT" || error.$metadata?.httpStatusCode === 404)
                 return notFound(res);
             throw error;
         }

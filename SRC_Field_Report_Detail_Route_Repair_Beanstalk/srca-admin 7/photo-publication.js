@@ -9,7 +9,7 @@ const { photoKey, readPhoto } = require('../SRCA_Field_App/report-revisions');
 // Include private, pending, rejected, historical and withdrawn photos. The
 // public predicate controls only publishing, not whether staff can see them.
 const inventory = approved + ` SELECT m.asset_ref,m.entry_ref,m.publication_status,
-    m.alt_text,m.caption,e.visit_date::text AS visit_date,w.name AS work_name,w.work_ref,
+    m.storage_key,e.client_submission_uuid,m.alt_text,m.caption,e.visit_date::text AS visit_date,w.name AS work_name,w.work_ref,
     CASE WHEN b.work_ref IS NULL THEN 'Project' ELSE 'Business' END AS work_type,
     COALESCE(r.review_status,'not reviewed') AS review_status,
     (lower(w.status) IN ('published','active','completed')) AS work_public,
@@ -29,7 +29,9 @@ const inventory = approved + ` SELECT m.asset_ref,m.entry_ref,m.publication_stat
     WHERE m.asset_type='photo'`;
 const validRef = ref => typeof ref === 'string' && ref.length > 0 && ref.length <= 150;
 async function list() {
-    return db.all(inventory + ' ORDER BY w.name,w.work_ref,e.visit_date DESC,m.asset_ref');
+    // Do not expose internal storage references in the inventory response.
+    const rows = await db.all(inventory + ' ORDER BY w.name,w.work_ref,e.visit_date DESC,m.asset_ref');
+    return rows.map(({ storage_key, client_submission_uuid, ...row }) => row);
 }
 
 // The preview is resolved by a database asset ID, never an arbitrary S3 key.
@@ -65,6 +67,22 @@ async function setStatus(ref, action, actor) {
         if (!asset) return [404, { error: 'Photo unavailable.' }];
         if (action === 'publish' && !asset.eligible) {
             return [409, { error: 'Photo is not eligible for publication. Check current report approval, consent and project visibility.' }];
+        }
+        // Verify the actual stored bytes before publishing, inside the existing report lock.
+        // Legacy content references are checked by the same controlled storage rules.
+        if (action === 'publish') {
+            try {
+                if (photoKey(asset.storage_key, asset.client_submission_uuid)) {
+                    const bytes = await readPhoto(asset.storage_key, asset.client_submission_uuid);
+                    if (!bytes.length) return [409, { error: 'Photo is empty.' }];
+                } else {
+                    await require('../SRCA-public site/lib/photo-storage-check')(asset.storage_key);
+                }
+            } catch (error) {
+                if (error.status === 404 || error.code === 'ENOENT' || error.name === 'NoSuchKey')
+                    return [409, { error: 'Photo is unavailable and cannot be published.' }];
+                throw error;
+            }
         }
         // A withdrawal blocks future publication of this asset, even when
         // ordinary unpublish is clicked or a report is edited/reapproved.

@@ -120,15 +120,20 @@
             image.alt = 'Report photo ' + (index + 1);
             image.hidden = true;
             const msg = node('p', '', card);
+            msg.setAttribute('role', 'status');
+            // URL assignment is asynchronous: image errors do not throw in the click handler.
+            image.addEventListener('load', () => { image.hidden = false; msg.textContent = ''; });
+            image.addEventListener('error', () => { image.hidden = true; msg.textContent = 'Photo unavailable. The report and consent record are retained.'; });
             if (photo.data?.startsWith('data:image/jpeg;base64,')) {
                 image.src = photo.data;
                 image.hidden = false;
             } else if (photoSource) {
                 button(card, 'Load private photo', async () => {
                     try {
+                        msg.textContent = 'Loading private photo…';
+                        image.hidden = true;
+                        image.removeAttribute('src');
                         image.src = await photoSource(index);
-                        image.hidden = false;
-                        msg.textContent = '';
                     } catch (error) { msg.textContent = error.message; }
                 });
             }

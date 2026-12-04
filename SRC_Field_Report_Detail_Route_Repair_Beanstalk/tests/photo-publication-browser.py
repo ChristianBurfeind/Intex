@@ -7,6 +7,15 @@ with sync_playwright() as p:
     browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'],headless=True)
     page=browser.new_page(viewport={'width':390,'height':844})
     page.set_content(html)
+    # Supply deterministic image load/error events without a live storage server.
+    page.evaluate("""() => {
+      const descriptor = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+      Object.defineProperty(HTMLImageElement.prototype, 'src', {set(value) {
+        if (value.includes('asset=')) {
+          setTimeout(() => this.dispatchEvent(new Event(value.includes('asset=p3') ? 'error' : 'load')), 0);
+        } else descriptor.set.call(this, value);
+      }, get: descriptor.get});
+    }""")
     page.evaluate('''() => {
       window.confirm=()=>true;
       const base={entry_ref:'report1',visit_date:'2026-12-03',review_status:'approved',current_photo:true,legacy_photo:false,work_public:true,eligible:true,has_consent:true,withdrawn:false,publication_status:'draft',consent_records:[]};
@@ -16,6 +25,7 @@ with sync_playwright() as p:
     page.add_script_tag(content=js)
     page.wait_for_selector('.approval-card')
     assert page.locator('.approval-card').count()==3
+    page.get_by_text('Photo preview unavailable. The private record is retained.').wait_for()
     assert page.locator('.photo-work-group').count()==2
     assert page.get_by_role('button',name='Approve for public website').count()==2
     page.locator('#photo-type').select_option('Business')

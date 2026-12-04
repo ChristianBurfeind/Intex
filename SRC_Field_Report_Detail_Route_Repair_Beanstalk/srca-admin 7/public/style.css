@@ -850,3 +850,13 @@ footer {
 .photo-actions { display: grid; gap: 8px; margin-top: 12px; }
 .photo-state { font-weight: 700; }
 .photo-preview-error { background: #f1f4f1; padding: 16px; }
+
+/* Report filters and review controls are scoped to the staff review workspace. */
+.field-review-page .report-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 180px),1fr)); gap:1rem; }
+.field-review-page .report-filters label { display:grid; gap:.4rem; font-weight:600; }
+.field-review-page .report-filters select { width:100%; min-width:0; }
+.field-review-page .report-group { display:grid; gap:.75rem; margin:1.5rem 0; }
+.field-review-page .report-group h3 { border-bottom:1px solid #c8dbd2; padding-bottom:.5rem; }
+.field-review-page .review-report h4 { margin:0; }
+.field-review-page .approval-bar { padding:1rem; background:#e9f3ec; border:1px solid #a6c6b3; border-radius:10px; align-items:center; }
+.field-review-page .approval-bar strong { flex-basis:100%; }
