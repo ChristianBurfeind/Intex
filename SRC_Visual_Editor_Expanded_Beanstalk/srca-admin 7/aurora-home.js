@@ -5,20 +5,24 @@ const homeFields = {
     headline: 'home-headline', mission: 'home-mission', education: 'home-education',
     basicNeeds: 'home-basic-needs', jobCreation: 'home-job-creation',
 };
-const pageTitles = { home: 'Home', about: 'About', 'our-work': 'Our work', 'impact-map': 'Impact map' };
+const pageTitles = { home: 'Home', about: 'About', 'our-work': 'Our work', 'impact-map': 'Impact map', contact:'Contact', accountability:'Accountability' };
 const intros = {
     about: 'Solomon Rise & Care is a local charitable association serving families in the Solomon Islands.',
     'our-work': 'Explore the goals, projects and field results behind each area of our work.',
     'impact-map': 'Explore projects and businesses by island. Select a location on the map or choose a project from the list.',
+    contact: 'Contact the association’s office in Honiara.',
+    accountability: 'How SRCA funds its work, reviews spending and reports back to supporters.',
 };
 const photos = ['education-group.webp', 'education-classroom.webp', 'wash-station.webp', 'water-tank-2.webp',
     'home-construction.webp', 'founders.webp', 'office-team.webp', 'job-creation.webp', 'business-classes.webp'];
 const photoFields = { photo: 'editor-photo', photoAlt: 'editor-photo-alt' };
+const communityPhotoFields = { communityPhoto: 'editor-community-photo', communityPhotoAlt: 'editor-community-photo-alt' };
 function pageFields(slug) {
     if (slug === 'home')
-        return { ...homeFields, ...photoFields };
+        return { ...homeFields, ...photoFields, ...communityPhotoFields };
     if (slug === 'about')
         return { intro: 'editor-intro', history: 'editor-history', ...photoFields };
+    if (slug === 'accountability') return {intro:'editor-intro', funding:'editor-funding', oversight:'editor-oversight'};
     return { intro: 'editor-intro' };
 }
 // Load editable content and its current revision from Aurora.
@@ -38,7 +42,9 @@ async function read(tx = db, slug = 'home') {
     const pillars = Object.fromEntries((await tx.all('SELECT pillar_code, goal FROM pillars')).map(p => [p.pillar_code,
     p.goal]));
     const defaults = {
-        intro: intros[slug], history: profile?.history, photo: '', photoAlt: '',
+        intro: intros[slug], history: profile?.history, photo: '', photoAlt: '', communityPhoto:'', communityPhotoAlt:'',
+        funding:'SRCA directs resources toward education and humanitarian support, including school fees, essential supplies, home repairs, water and sanitation, and emergency relief.',
+        oversight:'The Lindley family provides the primary funding, supplemented by other donors. SRCA reviews and approves expenditures, keeps cash-based accounts and submits monthly reports to donors and authorities.',
         headline: 'Rising together, caring forever.', mission: profile?.mission ?? '',
         education: pillars.education ?? '', basicNeeds: pillars.basic_needs ?? pillars['basic-needs'] ?? '',
         jobCreation: pillars.jobs ?? pillars['job-creation'] ?? '',
@@ -47,7 +53,7 @@ async function read(tx = db, slug = 'home') {
         row?.sections[key] ?? defaults[name] ?? '']));
     return {
         photos: Object.hasOwn(fields, 'photo') ? photos : [],
-        s3Photos: Object.hasOwn(fields, 'photo') && media.configured ? await media.list() : [],
+        s3Photos: (Object.hasOwn(fields, 'photo') || Object.hasOwn(fields,'communityPhoto')) && media.configured ? await media.list() : [],
         revision: rows[0]?.revision_no ?? 0, draft: copy(rows[0]),
         published: copy(rows.find(row => row.revision_no === row.published_revision_no)),
         history: rows.filter(row => row.published_at).map(row => ({
@@ -63,9 +69,9 @@ async function save(data, username, publish, json, slug = 'home', staffRef = nul
         return json(403, { error: 'Sign in as the local demo editor.' });
     const draft = {};
     for (const name of Object.keys(fields)) {
-        const optional = ['photo', 'photoAlt', 'history'].includes(name);
+        const optional = ['photo', 'photoAlt', 'communityPhoto', 'communityPhotoAlt', 'history'].includes(name);
         const value = data?.content?.[name] ?? (optional ? '' : null);
-        if (name === 'photo' && value !== '' && !photos.includes(value) && !(media.configured && media.validKey(value)))
+        if (['photo','communityPhoto'].includes(name) && value !== '' && !photos.includes(value) && !(media.configured && media.validKey(value)))
             return json(400, { error: 'Choose a photo from the website library.' });
         if (typeof value !== 'string' ||
             (!optional &&

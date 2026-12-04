@@ -7,13 +7,15 @@ const inputs = document.querySelector('#editor-fields');
 const title = document.querySelector('#editor-page-title');
 const tabs = [...document.querySelectorAll('[data-page]')];
 const preview = document.querySelector('#site-preview');
+function photoUrl(key){return !key ? '' : key.includes('/') ? '/editor-s3-photo/' + key : '/editor-photo/' + encodeURIComponent(key);}
 const visualFeedback = document.querySelector('#visual-feedback');
 const publicLink = document.querySelector('#open-public-page');
-const pageUrls = {home:'/', about:'/about', 'our-work':'/our-work', 'impact-map':'/impact-map'};
+const pageUrls = {home:'/', about:'/about', 'our-work':'/our-work', 'impact-map':'/impact-map',contact:'/contact',accountability:'/accountability'};
 const selectors = {
- home: {headline:'.hero-text h1', mission:'.mission .intro', education:'.pillar-section .pillars article:nth-child(1) p', basicNeeds:'.pillar-section .pillars article:nth-child(2) p', jobCreation:'.pillar-section .pillars article:nth-child(3) p', photo:'.hero-art'},
+ home: {headline:'.hero-text h1', mission:'.mission .intro', education:'.pillar-section .pillars article:nth-child(1) p', basicNeeds:'.pillar-section .pillars article:nth-child(2) p', jobCreation:'.pillar-section .pillars article:nth-child(3) p', photo:'.hero-art',communityPhoto:'.home-community-photo img'},
  about: {intro:'.pagehead .wrap > p', history:'.sections .split > div > p:not(.eyebrow)', photo:'.founders-photo'},
- 'our-work': {intro:'.pagehead .wrap > p'}, 'impact-map': {intro:'.pagehead .wrap > p'}
+ 'our-work': {intro:'.pagehead .wrap > p'}, 'impact-map': {intro:'.pagehead .wrap > p'},
+ contact:{intro:'.pagehead .wrap > p'}, accountability:{intro:'.pagehead .wrap > p',funding:'.sections .split > div > p:nth-of-type(1)',oversight:'.sections .split > div > p:nth-of-type(2)'}
 };
 let previewReady = false;
 function syncPreview() {
@@ -24,12 +26,13 @@ function syncPreview() {
    const node = doc.querySelector(selector), input = form.elements.namedItem(name);
    if (!node || !input) continue;
    node.dataset.srcaEditable = name;
+   if(!node.dataset.srcaOriginalSrc && node.tagName === 'IMG') node.dataset.srcaOriginalSrc=node.getAttribute('src')||'';
    node.style.outline = '2px dashed #16826b';
    node.style.outlineOffset = '4px';
    node.style.cursor = 'pointer';
    node.title = 'Click to edit ' + (fields[name] || name);
    if (name !== 'photo') node.textContent = input.value;
-   else if (input.value) node.src = input.value.includes('/') ? '/editor-s3-photo/' + input.value : '/editor-photo/' + encodeURIComponent(input.value);
+   else {const source=photoUrl(input.value); node.src=source || node.dataset.srcaOriginalSrc || node.src;}
  }
 }
 preview.addEventListener('load', () => {
@@ -43,8 +46,16 @@ preview.addEventListener('load', () => {
      const input = form.elements.namedItem(node.dataset.srcaEditable);
      if (input) {input.focus(); input.scrollIntoView({block:'center',behavior:'smooth'}); visualFeedback.textContent = 'Editing ' + (fields[input.name] || input.name) + '.';}
    }, true);
-   // Do not let navigation within the editing frame submit forms or leave the selected page.
-   doc.addEventListener('click', event => {if (event.target.closest('a,button')) {event.preventDefault();event.stopPropagation();}}, true);
+   // Page links switch editor tabs; other links and actions cannot mutate the public site in preview.
+   doc.addEventListener('click', event => {
+     const link=event.target.closest('a');
+     if(link){event.preventDefault();event.stopPropagation();
+       const dest=new URL(link.href,location.origin);
+       const slug=Object.keys(pageUrls).find(k=>pageUrls[k]===dest.pathname);
+       if(slug){const tab=tabs.find(t=>t.dataset.page===slug);if(tab)load(tab);}
+       else visualFeedback.textContent='This page is not editable here. Use Open public page to view it.';
+     } else if(event.target.closest('button,summary,input,form')){event.preventDefault();event.stopPropagation();}
+   },true);
    syncPreview();
  } catch {visualFeedback.textContent = 'Preview unavailable; use the editor fields below.';}
 });
@@ -54,8 +65,8 @@ inputs.addEventListener('change', syncPreview);
 const fields = {
     headline: 'Headline', mission: 'Mission', education: 'Education description',
     basicNeeds: 'Basic needs description', jobCreation: 'Job creation description',
-    intro: 'Page introduction', history: 'Organization history', photo: 'Page photo',
-    photoAlt: 'Photo description for screen readers',
+    intro: 'Page introduction', history: 'Organization history', photo: 'Featured photo', communityPhoto:'Community photo', funding:'Where the money goes',oversight:'Funding and reporting',
+    photoAlt: 'Featured photo description for screen readers',communityPhotoAlt:'Community photo description for screen readers',
 };
 let page = 'home';
 let revision;
@@ -79,43 +90,40 @@ function render(state) {
     for (const [name, value] of Object.entries(state.draft)) {
         const label = document.createElement('label');
         label.textContent = fields[name];
-        const input = document.createElement(name === 'photo' ? 'select' : ['headline',
-            'photoAlt'].includes(name) ? 'input' : 'textarea');
+        const isPhoto = ['photo','communityPhoto'].includes(name);
+        const input = document.createElement(['headline','photoAlt','communityPhotoAlt'].includes(name) || isPhoto ? 'input' : 'textarea');
         input.name = name;
-        if (name === 'photo') {
-            input.append(new Option('Use the original photo', ''));
-            for (const filename of state.photos ?? []) {
-                const caption = filename.replace(/\.webp$/, '').replaceAll('-', ' ');
-                input.append(new Option(caption, filename));
-            }
-            for (const key of state.s3Photos ?? []) input.append(new Option('S3: ' + key, key));
-        }
+        if(isPhoto){ input.type='hidden'; }
         else {
-            input.required = !['photoAlt', 'history'].includes(name);
+            input.required = !['photoAlt','communityPhotoAlt','history'].includes(name);
             input.maxLength = name === 'headline' ? 160 : name === 'history' ? 4000 : 600;
         }
         input.value = value;
         label.append(input);
         inputs.append(label);
-        if (name === 'photo') {
-            const photo = document.createElement('img');
-            photo.alt = 'Selected photo preview';
-            photo.className = 'editor-photo-preview';
-            const preview = () => {
-                photo.hidden = !input.value;
-                if (input.value)
-                    photo.src = input.value.includes('/') ? '/editor-s3-photo/' + input.value : '/editor-photo/' + encodeURIComponent(input.value);
-                else
-                    photo.removeAttribute('src');
+        if(isPhoto){
+            const picker=document.createElement('div');picker.className='editor-photo-picker';
+            const grid=document.createElement('div');grid.className='editor-photo-grid';
+            grid.setAttribute('role','group');grid.setAttribute('aria-label','Choose '+(fields[name]||name));
+            const choices=[{key:'',label:'Keep original photo'},...(state.photos||[]).map(key=>({key,label:'Website photo'})),...(state.s3Photos||[]).map(key=>({key,label:'S3 photo'}))];
+            const renderChoices=()=>{
+              grid.replaceChildren();
+              for(const choice of choices){
+                const button=document.createElement('button');button.type='button';button.className='editor-photo-choice';
+                button.setAttribute('aria-pressed',String(input.value===choice.key));
+                if(choice.key){const img=document.createElement('img');img.src=photoUrl(choice.key);img.alt='';img.loading='lazy';button.append(img);}
+                else {const span=document.createElement('span');span.className='editor-original-photo';span.textContent='Original';button.append(span);}
+                const caption=document.createElement('span');caption.textContent=choice.label;button.append(caption);
+                button.addEventListener('click',()=>{input.value=choice.key;renderChoices();syncPreview();});
+                grid.append(button);
+              }
             };
-            input.addEventListener('change', preview);
-            preview();
-            inputs.append(photo);
-            const uploadLabel=document.createElement('label');
-            uploadLabel.textContent='Upload a new photo from your computer (JPG, PNG or WebP; maximum 5 MB)';
-            const file=document.createElement('input'); file.type='file'; file.accept='image/jpeg,image/png,image/webp';
-            uploadLabel.append(file);inputs.append(uploadLabel);
-            const uploadStatus=document.createElement('p'); uploadStatus.setAttribute('role','status');inputs.append(uploadStatus);
+            renderChoices();picker.append(grid);
+            const uploadLabel=document.createElement('label');uploadLabel.textContent='Or upload a new photo (JPG, PNG or WebP; maximum 5 MB)';
+            const file=document.createElement('input');file.type='file';file.accept='image/jpeg,image/png,image/webp';
+            uploadLabel.append(file);picker.append(uploadLabel);
+            const uploadStatus=document.createElement('p');uploadStatus.setAttribute('role','status');picker.append(uploadStatus);
+            inputs.append(picker);
             file.addEventListener('change',async()=>{
               const selected=file.files?.[0];if(!selected)return;
               if(selected.size>5_000_000 || !['image/jpeg','image/png','image/webp'].includes(selected.type)) {uploadStatus.textContent='Choose a JPG, PNG or WebP image smaller than 5 MB.';return;}
@@ -123,8 +131,8 @@ function render(state) {
               try {
                 const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(selected);});
                 const result=await request('/api/admin/website-media','POST',{data,mime:selected.type});
-                input.add(new Option('S3: '+result.key,result.key));input.value=result.key;
-                preview();syncPreview();uploadStatus.textContent='Photo uploaded. Save Draft or Publish Page to use it.';
+                choices.unshift({key:result.key,label:'New upload'});input.value=result.key;
+                renderChoices();syncPreview();uploadStatus.textContent='Photo uploaded. Save Draft or Publish Page to use it.';
               } catch(error){uploadStatus.textContent='Upload failed: '+error.message;}
               finally{file.disabled=false;file.value='';}
             });

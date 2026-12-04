@@ -166,7 +166,7 @@ async function handleAdmin(req, res) {
         const protectedApi = route === '/api/contacts' || route.startsWith('/api/contacts/');
         const staffApi = route === '/api/staff';
         const reviewApi = route === '/api/admin/field-review';
-        const contentMatch = /^\/api\/admin\/content\/(home|about|our-work|impact-map)(\/publish)?$/.exec(route);
+        const contentMatch = /^\/api\/admin\/content\/(home|about|our-work|impact-map|contact|accountability)(\/publish)?$/.exec(route);
         const contentApi = Boolean(contentMatch);
         const listingPublish = /^\/api\/admin\/listings\/([a-f0-9-]+)\/publish$/.exec(route);
         const listingApi = route === '/api/admin/listings' || listingPublish;

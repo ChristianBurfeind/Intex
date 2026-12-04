@@ -42,8 +42,8 @@
 </section>
 <section class="wrap home-community-photo">
     <figure><img
-    src="/photos/education-group.webp"
-    alt="Students and visitors together in a Solomon Islands community"
+    src="<%= homepage['editor-community-photo'] ? (homepage['editor-community-photo'].includes('/') ? '/website-media/'+homepage['editor-community-photo'] : '/photos/'+href(homepage['editor-community-photo'])) : '/photos/education-group.webp' %>"
+    alt="<%= homepage['editor-community-photo-alt'] || 'Students and visitors together in a Solomon Islands community' %>"
     loading="lazy">
         <figcaption>Learning and community connections in the Solomon Islands</figcaption>
     </figure>
